@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Bot output — data files, not source
+metrics/
+fail_debug/
+debug/
+
+# Debug images (generated at runtime)
+*.png
+seviye_text.png
+global_stitched.png
+global_order_debug.png
+global_map_mask.png
+
+# Keep template images (they're source)
+!templates/
+!templates/**/*.png
+
+# Local config may have machine-specific paths
+# config.json  <- tracked (örnek olarak kalabilir)
+
+# LDPlayer / ADB temp
+*.log

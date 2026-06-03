@@ -1,0 +1,38 @@
+{
+  "adb_path": "adb",
+  "adb_serial": "emulator-5554",
+  "screenshot_path": "debug/latest_screen.png",
+
+  "rows": 7,
+  "cols": 7,
+  "board_top_left_x": 100,
+  "board_top_left_y": 200,
+  "cell_size": 80,
+
+  "templates_dir": "templates/arrows",
+  "ui_templates_dir": "templates/ui",
+  "match_threshold": 0.75,
+  "ui_match_threshold": 0.80,
+
+  "solver_mode": "smart",
+  "tap_delay": 0.15,
+  "animation_delay": 0.25,
+
+  "enable_zoom_normalization": true,
+  "emulator_window_title": "LDPlayer",
+  "zoom_steps": 10,
+  "zoom_step_delay": 0.10,
+  "zoom_x_rel": 0.6,
+  "zoom_y_rel": 0.6,
+  "post_zoom_delay": 0.6,
+
+  "target_level_count": 1000,
+  "stop_after_failures": 3,
+  "max_scan_retries": 5,
+  "max_post_level_retries": 5,
+
+  "debug": true,
+  "debug_dir": "debug",
+  "save_debug_every_n_levels": 10,
+  "save_debug_on_failure": true
+}

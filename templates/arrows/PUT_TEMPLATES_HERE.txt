@@ -1,0 +1,12 @@
+Place the following PNG files in this folder (sized to your cell_size, e.g. 80x80):
+
+arrow_up.png
+arrow_down.png
+arrow_left.png
+arrow_right.png
+block.png      (optional, only if your levels contain non-arrow blockers)
+
+You can capture them via:
+    python capture_template.py --name arrow_up --row 0 --col 2
+
+(Pick a cell that you know contains the right arrow.)

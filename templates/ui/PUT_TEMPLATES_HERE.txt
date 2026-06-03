@@ -1,0 +1,13 @@
+Place the following PNG files (cropped from a screenshot, at native pixel size):
+
+play_button.png
+oyna_button.png
+next_button.png
+continue_button.png
+retry_button.png
+claim_button.png
+no_thanks_button.png
+close_x.png
+
+Only the ones you actually see in the game are required. Missing files are skipped.
+Make crops tight around the visible button (avoid large transparent margins).
