@@ -503,7 +503,7 @@ def detect_via_seviye(sc):
             if diff_candidates:
                 diff_text, _ = _Counter(diff_candidates).most_common(1)[0]
 
-        if best_num is not None and (seviye_word_seen or len(digit_votes) >= 6):
+        if best_num is not None and seviye_word_seen:
             level_text = f"Seviye {best_num}"
             if diff_text:
                 level_text += " " + diff_text
@@ -1347,12 +1347,11 @@ def main():
         # text is still fading in) from being saved as the level identity.
         global _LAST_LEVEL_TEXT
         if label != "yeniden_baslat":
+            # Reset stale value — we want fresh reads for the NEW level,
+            # not the level we just finished.
+            _LAST_LEVEL_TEXT = None
             readings = []
-            # Use what's already in memory if it's valid.
-            if _LAST_LEVEL_TEXT and re.search(r'[Ss]eviye\s*\d+',
-                                              _LAST_LEVEL_TEXT):
-                readings.append(_LAST_LEVEL_TEXT)
-            # Take 3 more reads.
+            # Take 3 fresh reads.
             for _ in range(3):
                 if stop_key_pressed('"'):
                     break
@@ -1728,15 +1727,31 @@ def main():
             return
 
         # -- TRANSITION WAIT -------------------------------------------------
-        # Give the menu animation time to fully settle before we start
-        # reading level text for the next puzzle.
-        print(f"[transition] waiting 8s for menu to stabilise...")
+        # Wait until the Oyna button is STABLE (visible 2 checks in a row)
+        # before continuing -- behaves like a fresh restart each time.
+        # Minimum 2s, maximum 12s.
+        _LAST_LEVEL_TEXT = None          # hard reset before new level
+        print("[transition] waiting for stable menu...")
+        stable = 0
         t_trans = time.time()
-        while time.time() - t_trans < 8.0:
+        while time.time() - t_trans < 12.0:
             if stop_key_pressed('"'):
                 print("killed")
                 return
             time.sleep(0.5)
+            # minimum 2s blind wait first
+            if time.time() - t_trans < 2.0:
+                continue
+            sc_t = take_screenshot(controller, wt)
+            lab_t, _, _ = detect_menu_button(sc_t)
+            if lab_t in ("seviye_oyna", "oyna_or_blue_button"):
+                stable += 1
+                if stable >= 2:   # stable for 1s → menu fully loaded
+                    print(f"[transition] menu stable after "
+                          f"{time.time()-t_trans:.1f}s")
+                    break
+            else:
+                stable = 0
         # -- end of while True iteration --------------------------------------
 
 
