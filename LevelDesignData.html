@@ -1,0 +1,1489 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Arrows Level Design — Wide Interactive Graph</title>
+<style>
+:root {
+  --bg: #0b1020;
+  --panel: rgba(17, 24, 39, 0.84);
+  --panel-strong: rgba(15, 23, 42, 0.96);
+  --panel-soft: rgba(30, 41, 59, 0.70);
+  --line: rgba(148, 163, 184, 0.22);
+  --text: #e5e7eb;
+  --muted: #94a3b8;
+  --muted2: #64748b;
+  --accent: #60a5fa;
+  --accent2: #f97316;
+  --good: #22c55e;
+  --warn: #facc15;
+  --danger: #fb7185;
+  --shadow: 0 28px 80px rgba(0,0,0,.38);
+  --radius: 22px;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(circle at 15% 5%, rgba(79, 140, 255, .22), transparent 33%),
+    radial-gradient(circle at 90% 12%, rgba(249, 115, 22, .17), transparent 26%),
+    linear-gradient(180deg, #080d1b 0%, #0b1020 48%, #0c1224 100%);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+body { overflow-x: hidden; }
+.wrap {
+  width: calc(100vw - 28px);
+  margin: 0 auto;
+  padding: 26px 0 44px;
+}
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: end;
+  margin-bottom: 18px;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #bfdbfe;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  padding: 8px 12px;
+  border: 1px solid rgba(96, 165, 250, .22);
+  border-radius: 999px;
+  background: rgba(96, 165, 250, .08);
+}
+h1 {
+  margin: 14px 0 8px;
+  font-size: clamp(32px, 3.1vw, 56px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+.subtitle {
+  color: var(--muted);
+  font-size: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.subtitle b { color: #f8fafc; font-weight: 750; }
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(118px, 1fr));
+  gap: 10px;
+}
+.kpi {
+  min-width: 128px;
+  padding: 14px 15px;
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(15,23,42,.86), rgba(15,23,42,.55));
+  box-shadow: 0 16px 46px rgba(0,0,0,.22);
+}
+.kpi .v { font-size: 26px; font-weight: 850; letter-spacing: -0.03em; }
+.kpi .l { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 14px;
+  align-items: start;
+}
+.left-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.card {
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(15, 23, 42, .90), rgba(15, 23, 42, .72));
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+}
+.main-card { padding: 16px; min-width: 0; }
+.chart-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.chart-title {
+  display:flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.chart-title h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.chart-title span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.mode-row {
+  display:flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.pill-button, .toggle-mode {
+  border: 1px solid rgba(148, 163, 184, .20);
+  color: var(--text);
+  background: rgba(30, 41, 59, .65);
+  border-radius: 999px;
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  user-select: none;
+}
+.pill-button:hover, .toggle-mode:hover { border-color: rgba(96, 165, 250, .55); }
+.toggle-mode.active { background: rgba(96, 165, 250, .18); border-color: rgba(96, 165, 250, .55); color:#dbeafe; }
+.metric-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.metric-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid rgba(148, 163, 184, .18);
+  border-radius: 999px;
+  background: rgba(30, 41, 59, .55);
+  cursor: pointer;
+  user-select: none;
+  font-size: 12px;
+  font-weight: 750;
+}
+.metric-chip input { accent-color: var(--c); transform: translateY(1px); }
+.swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); }
+.metric-chip.off { opacity: .42; }
+.metric-chip::after {
+  content: attr(data-info);
+  position: absolute;
+  left: 0;
+  top: calc(100% + 10px);
+  width: 300px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: rgba(2, 6, 23, .96);
+  border: 1px solid rgba(148, 163, 184, .22);
+  color: #dbeafe;
+  font-weight: 550;
+  line-height: 1.35;
+  z-index: 30;
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: .14s ease;
+  box-shadow: 0 18px 40px rgba(0,0,0,.42);
+}
+.metric-chip:hover::after { opacity: 1; transform: translateY(0); }
+.chart-shell {
+  position: relative;
+  border: 1px solid rgba(148, 163, 184, .15);
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(2, 6, 23, .36), rgba(2, 6, 23, .20)),
+    radial-gradient(circle at 50% 0%, rgba(96, 165, 250, .12), transparent 45%);
+  overflow: hidden;
+  height: min(62vh, 720px);
+  min-height: 540px;
+}
+svg { display:block; width:100%; height:100%; cursor: crosshair; touch-action: none; }
+.grid line { stroke: rgba(148, 163, 184, .16); shape-rendering: crispEdges; }
+.axis path, .axis line { stroke: rgba(148, 163, 184, .32); }
+.axis text { fill: rgba(226, 232, 240, .72); font-size: 11px; }
+.axis-label { fill: rgba(226, 232, 240, .62); font-size: 12px; font-weight: 700; }
+.series-path {
+  fill: none;
+  stroke-width: 2.3;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,.35));
+}
+.point {
+  stroke: rgba(2, 6, 23, .85);
+  stroke-width: 1.2;
+  cursor: pointer;
+}
+.point.hard {
+  stroke: rgba(255,255,255,.88);
+  stroke-width: 1.4;
+}
+.band-hard { fill: rgba(249, 115, 22, .075); }
+.band-wide { fill: rgba(96, 165, 250, .08); }
+.chart-label {
+  fill: rgba(241, 245, 249, .80);
+  font-size: 11px;
+  font-weight: 750;
+  paint-order: stroke;
+  stroke: rgba(2,6,23,.75);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.crosshair { stroke: rgba(226,232,240,.30); stroke-width: 1; stroke-dasharray: 4 4; pointer-events:none; }
+.tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: 430px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: rgba(2, 6, 23, .96);
+  border: 1px solid rgba(148, 163, 184, .22);
+  box-shadow: 0 24px 70px rgba(0,0,0,.50);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(10px, 10px);
+}
+.tooltip.show { opacity: 1; }
+.tooltip .tt-title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  font-weight: 850;
+  margin-bottom: 10px;
+  color: #f8fafc;
+}
+.badge {
+  display:inline-flex;
+  align-items:center;
+  border-radius:999px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 850;
+  background: rgba(249,115,22,.15);
+  color: #fed7aa;
+  border: 1px solid rgba(249,115,22,.28);
+}
+.tt-grid {
+  display:grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px 12px;
+  margin-bottom: 9px;
+}
+.tt-metric {
+  display:flex;
+  gap: 7px;
+  align-items:center;
+  color: #cbd5e1;
+  font-size: 12px;
+}
+.tt-value { font-size: 12px; font-weight: 850; color: #f8fafc; text-align:right; }
+.tt-info {
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.35;
+  border-top: 1px solid rgba(148,163,184,.16);
+  padding-top: 8px;
+}
+.side {
+  display:flex;
+  flex-direction:column;
+  gap: 14px;
+}
+.side-card { padding: 14px; }
+.selected-card {
+  position: sticky;
+  top: 14px;
+  max-height: calc(100vh - 28px);
+  overflow: auto;
+}
+.side-card h3 {
+  margin:0 0 10px;
+  font-size: 14px;
+  letter-spacing: .01em;
+}
+.note {
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, .15);
+  background: rgba(30, 41, 59, .42);
+  margin-bottom: 9px;
+}
+.note:last-child { margin-bottom:0; }
+.note .n-title {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  font-size: 12px;
+  color: #f8fafc;
+  font-weight: 850;
+  margin-bottom: 6px;
+}
+.note p { margin: 0; color: #b6c3d1; font-size: 12px; line-height: 1.43; }
+.note b { color: #f8fafc; }
+.selected {
+  display:grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+.sel-stat {
+  padding: 9px 10px;
+  border-radius: 13px;
+  background: rgba(2, 6, 23, .28);
+  border: 1px solid rgba(148, 163, 184, .12);
+}
+.sel-stat .k { color: var(--muted); font-size: 11px; }
+.sel-stat .v { margin-top: 2px; font-size: 15px; font-weight: 850; }
+.table-card {
+  margin-top: 0;
+  padding: 14px;
+}
+.table-head {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-bottom:12px;
+}
+.table-head h2 { margin:0; font-size:18px; }
+.table-tools {
+  display:flex;
+  gap: 8px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.search {
+  width: 260px;
+  max-width: 100%;
+  border: 1px solid rgba(148, 163, 184, .20);
+  border-radius: 999px;
+  background: rgba(2, 6, 23, .34);
+  color: var(--text);
+  padding: 10px 13px;
+  outline: none;
+}
+.search:focus { border-color: rgba(96, 165, 250, .62); }
+.table-wrap {
+  overflow:auto;
+  max-height: 520px;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, .16);
+}
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 2380px;
+  font-size: 12px;
+}
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 10px 9px;
+  text-align:left;
+  background: rgba(15, 23, 42, .98);
+  border-bottom: 1px solid rgba(148, 163, 184, .18);
+  color: #cbd5e1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+tbody td {
+  padding: 9px;
+  border-bottom: 1px solid rgba(148, 163, 184, .10);
+  color: #dbe3ee;
+  white-space: nowrap;
+}
+tbody tr:hover { background: rgba(96, 165, 250, .08); }
+tbody tr.row-hard td:first-child {
+  border-left: 3px solid rgba(249,115,22,.85);
+}
+tbody tr.row-selected {
+  background: rgba(96,165,250,.14);
+}
+.small-muted { color: var(--muted); font-size:12px; }
+.corner-watermark {
+  position:absolute;
+  right: 12px;
+  bottom: 10px;
+  color: rgba(148,163,184,.35);
+  font-size: 11px;
+  pointer-events:none;
+}
+@media (max-width: 1180px) {
+  .header { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: 1fr; }
+  .left-stack { min-width: 0; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart-shell { min-height: 520px; }
+}
+@media (max-width: 720px) {
+  .wrap { width: min(100vw - 20px, 1840px); padding-top: 16px; }
+  .chart-top, .table-head { align-items:flex-start; flex-direction:column; }
+  .mode-row { justify-content:flex-start; }
+  .chart-shell { height: 70vh; min-height: 480px; }
+  .kpis { grid-template-columns: 1fr; }
+}
+
+body, .wrap, .chart-shell, svg, .axis text, .axis-label, .chart-label, .metric-chip, .pill-button, .toggle-mode {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.search, table, input {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.chart-label, .axis text, .axis-label, .grid, .band-hard, .band-wide, .crosshair {
+  pointer-events: none;
+}
+
+
+.pattern-section {
+  margin-top: 12px;
+  padding: 18px;
+}
+.pattern-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.pattern-head h2 {
+  margin: 0 0 5px;
+  font-size: 20px;
+  letter-spacing: -0.015em;
+}
+.pattern-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pattern-block {
+  border: 1px solid rgba(148, 163, 184, .15);
+  background: rgba(2, 6, 23, .22);
+  border-radius: 18px;
+  padding: 16px;
+  margin-top: 14px;
+}
+.pattern-title-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-start;
+}
+.pattern-title-row h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  letter-spacing: -.01em;
+}
+.pattern-title-row p {
+  margin: 0;
+  color: #b6c3d1;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.pattern-badge {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 850;
+  color: #fed7aa;
+  border: 1px solid rgba(249,115,22,.28);
+  background: rgba(249,115,22,.13);
+}
+.pattern-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.pattern-stat {
+  border-radius: 15px;
+  border: 1px solid rgba(148, 163, 184, .13);
+  background: rgba(30, 41, 59, .38);
+  padding: 13px;
+}
+.pattern-stat span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-weight: 850;
+}
+.pattern-stat strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 20px;
+  line-height: 1.08;
+  letter-spacing: -.02em;
+}
+.pattern-stat em {
+  display: inline-block;
+  margin-top: 7px;
+  font-style: normal;
+  color: #bfdbfe;
+  font-size: 12px;
+  font-weight: 850;
+}
+.pattern-note {
+  margin-top: 13px;
+  border-radius: 14px;
+  border: 1px solid rgba(96,165,250,.16);
+  background: rgba(96,165,250,.07);
+  padding: 12px;
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.pattern-note b {
+  color: #f8fafc;
+}
+.pattern-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pattern-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, .18);
+  background: rgba(30, 41, 59, .62);
+  color: #e5e7eb;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 850;
+}
+.phase-table-wrap {
+  margin-top: 14px;
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, .14);
+}
+.phase-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+}
+.phase-table th,
+.phase-table td {
+  padding: 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, .10);
+  white-space: nowrap;
+}
+.phase-table th {
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, .72);
+  text-align: left;
+}
+.phase-table td {
+  color: #dbe3ee;
+}
+.phase-table .peak-row td {
+  background: rgba(249, 115, 22, .085);
+}
+.hidden-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.pattern-mini-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 11px;
+  border-radius: 13px;
+  border: 1px solid rgba(148, 163, 184, .13);
+  background: rgba(30, 41, 59, .36);
+}
+.pattern-mini-row strong {
+  color: #f8fafc;
+}
+.pattern-mini-row span {
+  color: #b6c3d1;
+  font-size: 12px;
+  text-align: right;
+}
+@media (max-width: 980px) {
+  .pattern-title-row,
+  .pattern-head {
+    flex-direction: column;
+  }
+  .pattern-stat-grid,
+  .hidden-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div>
+      <div class="eyebrow">Level Design Verisi</div>
+      <h1>Arrows — Geniş İnteraktif Grafik</h1>
+      <div class="subtitle">
+        <span><b>Level 3–98</b> arası</span>
+        <span><b>96</b> level</span>
+        <span>Eksik veri: <b>yok</b></span>
+        <span><b>25</b> Zor level</span>
+        <span>Dependency graph + solve time analizi</span>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="v" id="kpi-levels">96</div><div class="l">incelenen level</div></div>
+      <div class="kpi"><div class="v" id="kpi-corr">0.986</div><div class="l">arrow ↔ time r</div></div>
+      <div class="kpi"><div class="v" id="kpi-hard">25</div><div class="l">Zor level</div></div>
+      <div class="kpi"><div class="v" id="kpi-wide">7</div><div class="l">4-view geniş level</div></div>
+    </div>
+  </header>
+
+  <section class="layout">
+    <div class="left-stack">
+    <main class="card main-card">
+      <div class="chart-top">
+        <div class="chart-title">
+          <h2>Multi-Metric Level Curve</h2>
+          <span>Ok sayısı, dependency metrikleri ve solve time aynı grafikte incelenir.</span>
+        </div>
+        <div class="mode-row">
+          <button class="toggle-mode active" id="normalizeBtn">Normalize 0–100</button>
+          <button class="toggle-mode" id="rawBtn">Raw Values</button>
+          <button class="pill-button" id="resetBtn">Reset View</button>
+          <button class="pill-button" id="corePresetBtn">Design Core</button>
+          <button class="pill-button" id="timePresetBtn">Time Focus</button>
+          <button class="pill-button" id="allBtn">All Metrics</button>
+        </div>
+      </div>
+      <div class="metric-bar" id="metricBar"></div>
+      <div class="chart-shell" id="chartShell">
+        <svg id="chart"></svg>
+        
+      </div>
+    </main>
+
+  <section class="card table-card">
+    <div class="table-head">
+      <div>
+        <h2>Level Detail Table</h2>
+        <div class="small-muted">Gönderdiğin tüm ham kolonlar + türetilmiş analiz kolonları burada.</div>
+      </div>
+      <div class="table-tools">
+        <input class="search" id="searchInput" placeholder="Level, result, Zor, metric ara..." />
+        <button class="pill-button" id="exportBtn">Export Visible CSV</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="detailTable"></table>
+    </div>
+  </section>
+
+<section class="card pattern-section">
+  <div class="pattern-head">
+    <div>
+      <h2>Level Design Pattern Bulguları</h2>
+      <p>Grafikteki ham metrikleri level design açısından okunabilir hale getiren üç ana örüntü.</p>
+    </div>
+  </div>
+
+  <article class="pattern-block">
+    <div class="pattern-title-row">
+      <div>
+        <h3>1. Hard Spike → Recovery</h3>
+        <p>Zor seviyeden hemen sonra gelen normal seviyelerde board ölçeği ve dependency baskısı belirgin şekilde düşüyor.</p>
+      </div>
+      <div class="pattern-badge">En güçlü pacing örüntüsü</div>
+    </div>
+
+    <div class="pattern-stat-grid">
+      <div class="pattern-stat">
+        <span>Solve Time</span>
+        <strong>103.7 sn → 41.0 sn</strong>
+        <em>-60.4%</em>
+      </div>
+      <div class="pattern-stat">
+        <span>Arrow Count</span>
+        <strong>96.0 → 41.0</strong>
+        <em>-57.3%</em>
+      </div>
+      <div class="pattern-stat">
+        <span>Graph Depth</span>
+        <strong>33.0 → 17.8</strong>
+        <em>-46.1%</em>
+      </div>
+    </div>
+
+    <div class="pattern-note">
+      <b>Yorum:</b> Oyun Zor level sonrasında yalnızca süreyi değil, ok sayısını ve en uzun dependency zincirini de düşürüyor. Bu, oyuncuya spike sonrası kontrollü bir nefes alma alanı açıyor.
+    </div>
+
+    <div class="pattern-chip-row">
+      <span>Örnek geçişler:</span>
+      <span class='pattern-chip'>L80 → L81</span><span class='pattern-chip'>L90 → L91</span><span class='pattern-chip'>L44 → L45</span><span class='pattern-chip'>L38 → L39</span><span class='pattern-chip'>L75 → L76</span>
+    </div>
+  </article>
+
+  <article class="pattern-block">
+    <div class="pattern-title-row">
+      <div>
+        <h3>2. Difficulty Peak Band: Level 41–80</h3>
+        <p>Zorluk orta bölümde yoğunlaşıyor; hard density, ok sayısı ve graph depth aynı bantta yükseliyor.</p>
+      </div>
+      <div class="pattern-badge">Ana zorluk bandı</div>
+    </div>
+
+    <div class="phase-table-wrap">
+      <table class="phase-table">
+        <thead>
+          <tr>
+            <th>Bölge</th>
+            <th>Zor Level</th>
+            <th>Zor Oranı</th>
+            <th>Avg Solve</th>
+            <th>Avg Arrows</th>
+            <th>Avg Depth</th>
+            <th>Free Start Ratio</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+      <tr class="">
+        <td>3–20</td>
+        <td>2/18</td>
+        <td>11.1%</td>
+        <td>24.5 sn</td>
+        <td>23.8</td>
+        <td>10.7</td>
+        <td>0.210</td>
+      </tr>
+    
+      <tr class="">
+        <td>21–40</td>
+        <td>6/20</td>
+        <td>30.0%</td>
+        <td>46.8 sn</td>
+        <td>44.6</td>
+        <td>17.7</td>
+        <td>0.149</td>
+      </tr>
+    
+      <tr class="peak-row">
+        <td>41–60</td>
+        <td>8/20</td>
+        <td>40.0%</td>
+        <td>69.5 sn</td>
+        <td>67.7</td>
+        <td>26.7</td>
+        <td>0.140</td>
+      </tr>
+    
+      <tr class="peak-row">
+        <td>61–80</td>
+        <td>7/20</td>
+        <td>35.0%</td>
+        <td>72.4 sn</td>
+        <td>71.9</td>
+        <td>28.9</td>
+        <td>0.111</td>
+      </tr>
+    
+      <tr class="">
+        <td>81–98</td>
+        <td>2/18</td>
+        <td>11.1%</td>
+        <td>62.0 sn</td>
+        <td>58.4</td>
+        <td>20.7</td>
+        <td>0.174</td>
+      </tr>
+    
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pattern-note">
+      <b>Yorum:</b> 41–80 bandı sadece daha fazla Zor level içermiyor. Aynı zamanda level ölçeği büyüyor, dependency zinciri derinleşiyor ve başlangıç özgürlüğü özellikle 61–80 bandında azalıyor.
+    </div>
+  </article>
+
+  <article class="pattern-block">
+    <div class="pattern-title-row">
+      <div>
+        <h3>3. Hard Label Dışında Hidden Spikes</h3>
+        <p>Bazı normal seviyeler Zor etiketi taşımıyor ama metrik olarak spike davranışı gösteriyor.</p>
+      </div>
+      <div class="pattern-badge">Hidden difficulty</div>
+    </div>
+
+    <div class="hidden-grid">
+      
+      <div class="pattern-mini-row">
+        <strong>L73</strong>
+        <span>Score 52.7 · 75.2 sn · Depth 36 · Max Out 18</span>
+      </div>
+    
+      <div class="pattern-mini-row">
+        <strong>L95</strong>
+        <span>Score 50.6 · 88.4 sn · Depth 21 · Max Out 29</span>
+      </div>
+    
+      <div class="pattern-mini-row">
+        <strong>L92</strong>
+        <span>Score 50.1 · 80.5 sn · Depth 40 · Max Out 13</span>
+      </div>
+    
+      <div class="pattern-mini-row">
+        <strong>L78</strong>
+        <span>Score 50.0 · 64.5 sn · Depth 33 · Max Out 21</span>
+      </div>
+    
+      <div class="pattern-mini-row">
+        <strong>L62</strong>
+        <span>Score 47.0 · 67.2 sn · Depth 32 · Max Out 16</span>
+      </div>
+    
+      <div class="pattern-mini-row">
+        <strong>L51</strong>
+        <span>Score 47.0 · 66.5 sn · Depth 30 · Max Out 17</span>
+      </div>
+    
+    </div>
+
+    <div class="pattern-note">
+      <b>Yorum:</b> Bu seviyeler Zor label kullanılmadan varyasyon yaratıyor. Özellikle yüksek graph depth, yüksek max_out_degree veya düşük free_start_ratio ile oyuncuya beklenmedik küçük zorluk sıçramaları veriyor.
+    </div>
+  </article>
+</section>
+
+    </div>
+
+    <aside class="side">
+      <section class="card side-card selected-card">
+        <h3>Selected Level</h3>
+        <div class="selected" id="selectedStats"></div>
+      </section>
+    </aside>
+  </section>
+
+
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const DATA = [{"level_num": 3, "is_hard": false, "difficulty_score": 0.0, "free_start_ratio": 0.5, "depth_per_arrow": 0.75, "max_out_ratio": 0.25, "level_phase": "Early", "timestamp": "2026-06-03T10:40:21", "puzzle_num": 1, "level_text": "Seviye 3", "result": "success", "solve_time_s": 4.73, "map_time_s": 0.84, "main_solve_time_s": 3.91, "cleanup_time_s": 0.39, "arrow_count": 4, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 1, "dir_down": 2, "dir_left": 1, "dir_right": 0, "max_in_degree": 2, "max_out_degree": 1, "graph_depth": 3, "free_starts": 2, "components": 1, "avg_in_degree": 0.75, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 4, "is_hard": false, "difficulty_score": 6.0, "free_start_ratio": 0.2, "depth_per_arrow": 0.6, "max_out_ratio": 0.8, "level_phase": "Early", "timestamp": "2026-06-03T10:40:53", "puzzle_num": 2, "level_text": "Seviye 4", "result": "success", "solve_time_s": 8.12, "map_time_s": 0.83, "main_solve_time_s": 4.8, "cleanup_time_s": 2.9, "arrow_count": 5, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 2, "dir_down": 0, "dir_left": 0, "dir_right": 3, "max_in_degree": 2, "max_out_degree": 4, "graph_depth": 3, "free_starts": 1, "components": 1, "avg_in_degree": 1.4, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 5, "is_hard": false, "difficulty_score": 14.2, "free_start_ratio": 0.125, "depth_per_arrow": 0.5625, "max_out_ratio": 0.25, "level_phase": "Early", "timestamp": "2026-06-03T10:41:28", "puzzle_num": 3, "level_text": "Seviye 5", "result": "success", "solve_time_s": 16.33, "map_time_s": 0.84, "main_solve_time_s": 15.52, "cleanup_time_s": 0.39, "arrow_count": 16, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 1, "dir_down": 7, "dir_left": 3, "dir_right": 5, "max_in_degree": 5, "max_out_degree": 4, "graph_depth": 9, "free_starts": 2, "components": 1, "avg_in_degree": 1.94, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 6, "is_hard": false, "difficulty_score": 24.4, "free_start_ratio": 0.3056, "depth_per_arrow": 0.3056, "max_out_ratio": 0.3056, "level_phase": "Early", "timestamp": "2026-06-03T10:42:10", "puzzle_num": 4, "level_text": "Seviye 6", "result": "success", "solve_time_s": 35.75, "map_time_s": 0.85, "main_solve_time_s": 34.92, "cleanup_time_s": 0.41, "arrow_count": 36, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 10, "dir_down": 5, "dir_left": 7, "dir_right": 14, "max_in_degree": 11, "max_out_degree": 11, "graph_depth": 11, "free_starts": 11, "components": 5, "avg_in_degree": 2.81, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 7, "is_hard": false, "difficulty_score": 9.1, "free_start_ratio": 0.25, "depth_per_arrow": 0.75, "max_out_ratio": 0.25, "level_phase": "Early", "timestamp": "2026-06-03T10:43:18", "puzzle_num": 5, "level_text": "Seviye 7", "result": "success", "solve_time_s": 12.52, "map_time_s": 0.78, "main_solve_time_s": 11.63, "cleanup_time_s": 0.39, "arrow_count": 12, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 2, "dir_down": 3, "dir_left": 2, "dir_right": 5, "max_in_degree": 3, "max_out_degree": 3, "graph_depth": 9, "free_starts": 3, "components": 1, "avg_in_degree": 1.17, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 8, "is_hard": false, "difficulty_score": 13.9, "free_start_ratio": 0.25, "depth_per_arrow": 0.5, "max_out_ratio": 0.4375, "level_phase": "Early", "timestamp": "2026-06-03T11:07:25", "puzzle_num": 1, "level_text": "Seviye 8", "result": "success", "solve_time_s": 18.72, "map_time_s": 0.79, "main_solve_time_s": 15.48, "cleanup_time_s": 2.78, "arrow_count": 16, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 3, "dir_down": 3, "dir_left": 7, "dir_right": 3, "max_in_degree": 6, "max_out_degree": 7, "graph_depth": 8, "free_starts": 4, "components": 1, "avg_in_degree": 1.81, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 9, "is_hard": false, "difficulty_score": 18.8, "free_start_ratio": 0.3333, "depth_per_arrow": 0.4167, "max_out_ratio": 0.4167, "level_phase": "Early", "timestamp": "2026-06-03T11:08:10", "puzzle_num": 2, "level_text": "Seviye 9", "result": "success", "solve_time_s": 24.03, "map_time_s": 0.78, "main_solve_time_s": 23.16, "cleanup_time_s": 0.44, "arrow_count": 24, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 14, "dir_down": 0, "dir_left": 3, "dir_right": 7, "max_in_degree": 8, "max_out_degree": 10, "graph_depth": 10, "free_starts": 8, "components": 1, "avg_in_degree": 2.62, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 10, "is_hard": true, "difficulty_score": 25.5, "free_start_ratio": 0.25, "depth_per_arrow": 0.275, "max_out_ratio": 0.225, "level_phase": "Early", "timestamp": "2026-06-03T11:13:16", "puzzle_num": 1, "level_text": "Seviye10 Zor", "result": "success", "solve_time_s": 42.3, "map_time_s": 0.82, "main_solve_time_s": 38.93, "cleanup_time_s": 2.93, "arrow_count": 40, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 9, "dir_down": 9, "dir_left": 10, "dir_right": 12, "max_in_degree": 12, "max_out_degree": 9, "graph_depth": 11, "free_starts": 10, "components": 1, "avg_in_degree": 2.62, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 11, "is_hard": false, "difficulty_score": 6.9, "free_start_ratio": 0.3, "depth_per_arrow": 0.7, "max_out_ratio": 0.2, "level_phase": "Early", "timestamp": "2026-06-03T11:14:25", "puzzle_num": 2, "level_text": "Seviye 11", "result": "success", "solve_time_s": 10.62, "map_time_s": 0.83, "main_solve_time_s": 9.82, "cleanup_time_s": 0.37, "arrow_count": 10, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 1, "dir_down": 4, "dir_left": 4, "dir_right": 1, "max_in_degree": 3, "max_out_degree": 2, "graph_depth": 7, "free_starts": 3, "components": 3, "avg_in_degree": 1.2, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 12, "is_hard": false, "difficulty_score": 18.0, "free_start_ratio": 0.0952, "depth_per_arrow": 0.4286, "max_out_ratio": 0.2857, "level_phase": "Early", "timestamp": "2026-06-03T11:15:17", "puzzle_num": 1, "level_text": "Seviye 12", "result": "success", "solve_time_s": 21.37, "map_time_s": 0.8, "main_solve_time_s": 20.49, "cleanup_time_s": 0.4, "arrow_count": 21, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 1, "dir_down": 7, "dir_left": 6, "dir_right": 7, "max_in_degree": 8, "max_out_degree": 6, "graph_depth": 9, "free_starts": 2, "components": 1, "avg_in_degree": 1.71, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 13, "is_hard": false, "difficulty_score": 13.2, "free_start_ratio": 0.1667, "depth_per_arrow": 0.6667, "max_out_ratio": 0.6667, "level_phase": "Early", "timestamp": "2026-06-03T11:16:06", "puzzle_num": 2, "level_text": "Seviye 13", "result": "success", "solve_time_s": 12.5, "map_time_s": 0.78, "main_solve_time_s": 11.66, "cleanup_time_s": 0.39, "arrow_count": 12, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 1, "dir_down": 4, "dir_left": 2, "dir_right": 5, "max_in_degree": 4, "max_out_degree": 8, "graph_depth": 8, "free_starts": 2, "components": 2, "avg_in_degree": 1.83, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 14, "is_hard": false, "difficulty_score": 26.7, "free_start_ratio": 0.0938, "depth_per_arrow": 0.4688, "max_out_ratio": 0.375, "level_phase": "Early", "timestamp": "2026-06-03T11:16:58", "puzzle_num": 3, "level_text": "Seviye 14", "result": "success", "solve_time_s": 32.2, "map_time_s": 0.9, "main_solve_time_s": 31.35, "cleanup_time_s": 0.39, "arrow_count": 32, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 12, "dir_down": 6, "dir_left": 6, "dir_right": 8, "max_in_degree": 8, "max_out_degree": 12, "graph_depth": 15, "free_starts": 3, "components": 1, "avg_in_degree": 3.06, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 15, "is_hard": false, "difficulty_score": 13.3, "free_start_ratio": 0.0909, "depth_per_arrow": 0.7273, "max_out_ratio": 0.3636, "level_phase": "Early", "timestamp": "2026-06-03T11:17:57", "puzzle_num": 4, "level_text": "Seviye 15", "result": "success", "solve_time_s": 11.3, "map_time_s": 0.79, "main_solve_time_s": 10.51, "cleanup_time_s": 0.38, "arrow_count": 11, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 2, "dir_down": 3, "dir_left": 2, "dir_right": 4, "max_in_degree": 5, "max_out_degree": 4, "graph_depth": 8, "free_starts": 1, "components": 1, "avg_in_degree": 1.91, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 16, "is_hard": false, "difficulty_score": 36.5, "free_start_ratio": 0.2727, "depth_per_arrow": 0.3818, "max_out_ratio": 0.2727, "level_phase": "Early", "timestamp": "2026-06-03T11:18:35", "puzzle_num": 5, "level_text": "Seviye 16", "result": "success", "solve_time_s": 53.9, "map_time_s": 0.83, "main_solve_time_s": 53.09, "cleanup_time_s": 0.38, "arrow_count": 55, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 13, "dir_down": 17, "dir_left": 15, "dir_right": 10, "max_in_degree": 13, "max_out_degree": 15, "graph_depth": 21, "free_starts": 15, "components": 3, "avg_in_degree": 3.6, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 17, "is_hard": false, "difficulty_score": 17.2, "free_start_ratio": 0.2, "depth_per_arrow": 0.6, "max_out_ratio": 0.45, "level_phase": "Early", "timestamp": "2026-06-03T11:27:38", "puzzle_num": 1, "level_text": "Seviye 17", "result": "success", "solve_time_s": 22.92, "map_time_s": 0.86, "main_solve_time_s": 19.52, "cleanup_time_s": 2.93, "arrow_count": 20, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 1, "dir_down": 3, "dir_left": 7, "dir_right": 9, "max_in_degree": 5, "max_out_degree": 9, "graph_depth": 12, "free_starts": 4, "components": 1, "avg_in_degree": 2.0, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 18, "is_hard": false, "difficulty_score": 26.3, "free_start_ratio": 0.0769, "depth_per_arrow": 0.5385, "max_out_ratio": 0.6154, "level_phase": "Early", "timestamp": "2026-06-03T11:28:32", "puzzle_num": 2, "level_text": "Seviye 18", "result": "success", "solve_time_s": 25.71, "map_time_s": 0.79, "main_solve_time_s": 24.92, "cleanup_time_s": 0.38, "arrow_count": 26, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 7, "dir_down": 5, "dir_left": 8, "dir_right": 6, "max_in_degree": 7, "max_out_degree": 16, "graph_depth": 14, "free_starts": 2, "components": 1, "avg_in_degree": 3.12, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 19, "is_hard": false, "difficulty_score": 25.3, "free_start_ratio": 0.1429, "depth_per_arrow": 0.3929, "max_out_ratio": 0.4286, "level_phase": "Early", "timestamp": "2026-06-03T11:29:28", "puzzle_num": 3, "level_text": "Seviye 19", "result": "success", "solve_time_s": 27.92, "map_time_s": 0.82, "main_solve_time_s": 27.12, "cleanup_time_s": 0.38, "arrow_count": 28, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 8, "dir_down": 8, "dir_left": 6, "dir_right": 6, "max_in_degree": 10, "max_out_degree": 12, "graph_depth": 11, "free_starts": 4, "components": 1, "avg_in_degree": 3.29, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 20, "is_hard": true, "difficulty_score": 41.8, "free_start_ratio": 0.1311, "depth_per_arrow": 0.3934, "max_out_ratio": 0.2787, "level_phase": "Early", "timestamp": "2026-06-03T11:30:26", "puzzle_num": 4, "level_text": "Seviye20 Zor", "result": "success", "solve_time_s": 59.58, "map_time_s": 0.84, "main_solve_time_s": 58.77, "cleanup_time_s": 0.38, "arrow_count": 61, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 8, "dir_down": 22, "dir_left": 16, "dir_right": 15, "max_in_degree": 14, "max_out_degree": 17, "graph_depth": 24, "free_starts": 8, "components": 1, "avg_in_degree": 3.49, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 21, "is_hard": false, "difficulty_score": 26.5, "free_start_ratio": 0.2093, "depth_per_arrow": 0.4419, "max_out_ratio": 0.1395, "level_phase": "Build-up", "timestamp": "2026-06-03T11:31:56", "puzzle_num": 5, "level_text": "Seviye 21", "result": "success", "solve_time_s": 42.33, "map_time_s": 0.8, "main_solve_time_s": 41.52, "cleanup_time_s": 0.38, "arrow_count": 43, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 5, "dir_down": 15, "dir_left": 14, "dir_right": 9, "max_in_degree": 9, "max_out_degree": 6, "graph_depth": 19, "free_starts": 9, "components": 2, "avg_in_degree": 2.44, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 22, "is_hard": true, "difficulty_score": 34.8, "free_start_ratio": 0.1667, "depth_per_arrow": 0.4048, "max_out_ratio": 0.4286, "level_phase": "Build-up", "timestamp": "2026-06-03T11:33:09", "puzzle_num": 6, "level_text": "Seviye22 Zor", "result": "success", "solve_time_s": 41.31, "map_time_s": 0.86, "main_solve_time_s": 40.5, "cleanup_time_s": 0.38, "arrow_count": 42, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 10, "dir_down": 17, "dir_left": 8, "dir_right": 7, "max_in_degree": 13, "max_out_degree": 18, "graph_depth": 17, "free_starts": 7, "components": 2, "avg_in_degree": 3.62, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 23, "is_hard": false, "difficulty_score": 25.2, "free_start_ratio": 0.0645, "depth_per_arrow": 0.4839, "max_out_ratio": 0.3226, "level_phase": "Build-up", "timestamp": "2026-06-03T11:34:21", "puzzle_num": 7, "level_text": "Seviye 23", "result": "success", "solve_time_s": 30.72, "map_time_s": 0.83, "main_solve_time_s": 29.93, "cleanup_time_s": 0.37, "arrow_count": 31, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 4, "dir_down": 15, "dir_left": 4, "dir_right": 8, "max_in_degree": 7, "max_out_degree": 10, "graph_depth": 15, "free_starts": 2, "components": 1, "avg_in_degree": 2.87, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 24, "is_hard": false, "difficulty_score": 17.6, "free_start_ratio": 0.2647, "depth_per_arrow": 0.2353, "max_out_ratio": 0.2059, "level_phase": "Build-up", "timestamp": "2026-06-03T11:35:22", "puzzle_num": 8, "level_text": "Seviye 24", "result": "success", "solve_time_s": 33.53, "map_time_s": 0.79, "main_solve_time_s": 32.72, "cleanup_time_s": 0.38, "arrow_count": 34, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 6, "dir_down": 8, "dir_left": 8, "dir_right": 12, "max_in_degree": 7, "max_out_degree": 7, "graph_depth": 8, "free_starts": 9, "components": 2, "avg_in_degree": 1.71, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 25, "is_hard": true, "difficulty_score": 33.8, "free_start_ratio": 0.1591, "depth_per_arrow": 0.5, "max_out_ratio": 0.3409, "level_phase": "Build-up", "timestamp": "2026-06-03T11:36:29", "puzzle_num": 9, "level_text": "Seviye25 Zor", "result": "success", "solve_time_s": 43.78, "map_time_s": 0.81, "main_solve_time_s": 42.94, "cleanup_time_s": 0.39, "arrow_count": 44, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 12, "dir_down": 14, "dir_left": 9, "dir_right": 9, "max_in_degree": 10, "max_out_degree": 15, "graph_depth": 22, "free_starts": 7, "components": 1, "avg_in_degree": 3.32, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 26, "is_hard": true, "difficulty_score": 41.6, "free_start_ratio": 0.1733, "depth_per_arrow": 0.3067, "max_out_ratio": 0.2267, "level_phase": "Build-up", "timestamp": "2026-06-03T11:37:58", "puzzle_num": 10, "level_text": "Seviye 26 Zor", "result": "success", "solve_time_s": 74.96, "map_time_s": 0.85, "main_solve_time_s": 74.13, "cleanup_time_s": 0.39, "arrow_count": 75, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 13, "dir_down": 33, "dir_left": 12, "dir_right": 17, "max_in_degree": 10, "max_out_degree": 17, "graph_depth": 23, "free_starts": 13, "components": 2, "avg_in_degree": 3.96, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 27, "is_hard": false, "difficulty_score": 19.6, "free_start_ratio": 0.2, "depth_per_arrow": 0.56, "max_out_ratio": 0.28, "level_phase": "Build-up", "timestamp": "2026-06-03T11:39:47", "puzzle_num": 11, "level_text": "Seviye 27", "result": "success", "solve_time_s": 27.66, "map_time_s": 0.84, "main_solve_time_s": 24.27, "cleanup_time_s": 2.95, "arrow_count": 25, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 6, "dir_down": 14, "dir_left": 2, "dir_right": 3, "max_in_degree": 6, "max_out_degree": 7, "graph_depth": 14, "free_starts": 5, "components": 1, "avg_in_degree": 2.48, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 28, "is_hard": false, "difficulty_score": 36.3, "free_start_ratio": 0.1282, "depth_per_arrow": 0.5128, "max_out_ratio": 0.3333, "level_phase": "Build-up", "timestamp": "2026-06-03T11:40:44", "puzzle_num": 12, "level_text": "Seviye 28", "result": "success", "solve_time_s": 38.35, "map_time_s": 0.8, "main_solve_time_s": 37.52, "cleanup_time_s": 0.38, "arrow_count": 39, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 4, "dir_down": 10, "dir_left": 12, "dir_right": 13, "max_in_degree": 15, "max_out_degree": 13, "graph_depth": 20, "free_starts": 5, "components": 1, "avg_in_degree": 4.21, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 29, "is_hard": false, "difficulty_score": 29.1, "free_start_ratio": 0.175, "depth_per_arrow": 0.45, "max_out_ratio": 0.325, "level_phase": "Build-up", "timestamp": "2026-06-03T11:41:53", "puzzle_num": 13, "level_text": "Seviye 29", "result": "success", "solve_time_s": 39.78, "map_time_s": 0.82, "main_solve_time_s": 38.99, "cleanup_time_s": 0.37, "arrow_count": 40, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 8, "dir_down": 14, "dir_left": 10, "dir_right": 8, "max_in_degree": 9, "max_out_degree": 13, "graph_depth": 18, "free_starts": 7, "components": 2, "avg_in_degree": 2.8, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 30, "is_hard": false, "difficulty_score": 20.2, "free_start_ratio": 0.125, "depth_per_arrow": 0.5, "max_out_ratio": 0.2917, "level_phase": "Build-up", "timestamp": "2026-06-03T11:43:04", "puzzle_num": 14, "level_text": "Seviye 30", "result": "success", "solve_time_s": 24.14, "map_time_s": 0.81, "main_solve_time_s": 23.31, "cleanup_time_s": 0.4, "arrow_count": 24, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 9, "dir_down": 5, "dir_left": 5, "dir_right": 5, "max_in_degree": 7, "max_out_degree": 7, "graph_depth": 12, "free_starts": 3, "components": 1, "avg_in_degree": 2.46, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 31, "is_hard": false, "difficulty_score": 28.1, "free_start_ratio": 0.0909, "depth_per_arrow": 0.4545, "max_out_ratio": 0.5152, "level_phase": "Build-up", "timestamp": "2026-06-03T11:43:58", "puzzle_num": 15, "level_text": "Seviye 31", "result": "success", "solve_time_s": 32.56, "map_time_s": 0.8, "main_solve_time_s": 31.76, "cleanup_time_s": 0.38, "arrow_count": 33, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 5, "dir_down": 10, "dir_left": 5, "dir_right": 13, "max_in_degree": 7, "max_out_degree": 17, "graph_depth": 15, "free_starts": 3, "components": 2, "avg_in_degree": 3.03, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 32, "is_hard": true, "difficulty_score": 47.9, "free_start_ratio": 0.2195, "depth_per_arrow": 0.3171, "max_out_ratio": 0.2561, "level_phase": "Build-up", "timestamp": "2026-06-03T11:45:08", "puzzle_num": 16, "level_text": "Seviye32 Zor", "result": "success", "solve_time_s": 99.89, "map_time_s": 7.82, "main_solve_time_s": 98.98, "cleanup_time_s": 0.39, "arrow_count": 82, "view_count": 4, "puzzle_w": 1244, "puzzle_h": 1320, "puzzle_aspect": 0.942, "dir_up": 19, "dir_down": 20, "dir_left": 23, "dir_right": 20, "max_in_degree": 14, "max_out_degree": 21, "graph_depth": 26, "free_starts": 18, "components": 5, "avg_in_degree": 4.07, "pans": 6, "retries": 0, "skips": 1, "cleanup_taps": 0}, {"level_num": 33, "is_hard": false, "difficulty_score": 22.0, "free_start_ratio": 0.1562, "depth_per_arrow": 0.375, "max_out_ratio": 0.25, "level_phase": "Build-up", "timestamp": "2026-06-03T11:47:34", "puzzle_num": 17, "level_text": "Seviye 33", "result": "success", "solve_time_s": 34.09, "map_time_s": 0.85, "main_solve_time_s": 30.88, "cleanup_time_s": 2.79, "arrow_count": 32, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 7, "dir_down": 12, "dir_left": 4, "dir_right": 9, "max_in_degree": 7, "max_out_degree": 8, "graph_depth": 12, "free_starts": 5, "components": 3, "avg_in_degree": 2.69, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 34, "is_hard": false, "difficulty_score": 23.0, "free_start_ratio": 0.05, "depth_per_arrow": 0.45, "max_out_ratio": 0.85, "level_phase": "Build-up", "timestamp": "2026-06-03T11:48:38", "puzzle_num": 18, "level_text": "Seviye 34", "result": "success", "solve_time_s": 20.1, "map_time_s": 0.83, "main_solve_time_s": 19.31, "cleanup_time_s": 0.37, "arrow_count": 20, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 9, "dir_down": 3, "dir_left": 7, "dir_right": 1, "max_in_degree": 6, "max_out_degree": 17, "graph_depth": 9, "free_starts": 1, "components": 1, "avg_in_degree": 3.05, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 35, "is_hard": false, "difficulty_score": 19.2, "free_start_ratio": 0.1, "depth_per_arrow": 0.3667, "max_out_ratio": 0.2, "level_phase": "Build-up", "timestamp": "2026-06-03T11:49:28", "puzzle_num": 19, "level_text": "Seviye 35", "result": "success", "solve_time_s": 31.04, "map_time_s": 0.79, "main_solve_time_s": 30.22, "cleanup_time_s": 0.4, "arrow_count": 30, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 7, "dir_down": 6, "dir_left": 11, "dir_right": 6, "max_in_degree": 5, "max_out_degree": 6, "graph_depth": 11, "free_starts": 3, "components": 1, "avg_in_degree": 2.27, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 36, "is_hard": false, "difficulty_score": 31.2, "free_start_ratio": 0.1333, "depth_per_arrow": 0.5333, "max_out_ratio": 0.6, "level_phase": "Build-up", "timestamp": "2026-06-03T11:50:32", "puzzle_num": 20, "level_text": "Seviye 36", "result": "success", "solve_time_s": 32.4, "map_time_s": 0.84, "main_solve_time_s": 29.24, "cleanup_time_s": 2.73, "arrow_count": 30, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 5, "dir_down": 13, "dir_left": 1, "dir_right": 11, "max_in_degree": 10, "max_out_degree": 18, "graph_depth": 16, "free_starts": 4, "components": 1, "avg_in_degree": 4.07, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 37, "is_hard": false, "difficulty_score": 24.2, "free_start_ratio": 0.129, "depth_per_arrow": 0.3871, "max_out_ratio": 0.4194, "level_phase": "Build-up", "timestamp": "2026-06-03T11:51:34", "puzzle_num": 21, "level_text": "Seviye 37", "result": "success", "solve_time_s": 34.05, "map_time_s": 0.84, "main_solve_time_s": 30.51, "cleanup_time_s": 3.1, "arrow_count": 31, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 5, "dir_down": 9, "dir_left": 3, "dir_right": 14, "max_in_degree": 7, "max_out_degree": 13, "graph_depth": 12, "free_starts": 4, "components": 1, "avg_in_degree": 2.84, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 38, "is_hard": true, "difficulty_score": 59.2, "free_start_ratio": 0.2157, "depth_per_arrow": 0.3039, "max_out_ratio": 0.2745, "level_phase": "Build-up", "timestamp": "2026-06-03T11:52:44", "puzzle_num": 22, "level_text": "Seviye38 Zor", "result": "success", "solve_time_s": 120.97, "map_time_s": 7.93, "main_solve_time_s": 120.08, "cleanup_time_s": 0.38, "arrow_count": 102, "view_count": 4, "puzzle_w": 1244, "puzzle_h": 1320, "puzzle_aspect": 0.942, "dir_up": 26, "dir_down": 27, "dir_left": 22, "dir_right": 27, "max_in_degree": 17, "max_out_degree": 28, "graph_depth": 31, "free_starts": 22, "components": 1, "avg_in_degree": 4.68, "pans": 6, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 39, "is_hard": false, "difficulty_score": 29.3, "free_start_ratio": 0.1429, "depth_per_arrow": 0.4048, "max_out_ratio": 0.2857, "level_phase": "Build-up", "timestamp": "2026-06-03T11:55:16", "puzzle_num": 23, "level_text": "Seviye 39", "result": "success", "solve_time_s": 42.01, "map_time_s": 0.92, "main_solve_time_s": 41.2, "cleanup_time_s": 0.38, "arrow_count": 42, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 8, "dir_down": 11, "dir_left": 11, "dir_right": 12, "max_in_degree": 9, "max_out_degree": 12, "graph_depth": 17, "free_starts": 6, "components": 1, "avg_in_degree": 2.95, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 40, "is_hard": true, "difficulty_score": 61.9, "free_start_ratio": 0.0851, "depth_per_arrow": 0.3936, "max_out_ratio": 0.3404, "level_phase": "Build-up", "timestamp": "2026-06-03T11:56:43", "puzzle_num": 24, "level_text": "Seviye 40 Zor", "result": "success", "solve_time_s": 92.54, "map_time_s": 0.84, "main_solve_time_s": 91.72, "cleanup_time_s": 0.38, "arrow_count": 94, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 21, "dir_down": 30, "dir_left": 14, "dir_right": 29, "max_in_degree": 14, "max_out_degree": 32, "graph_depth": 37, "free_starts": 8, "components": 1, "avg_in_degree": 5.15, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 41, "is_hard": false, "difficulty_score": 28.2, "free_start_ratio": 0.2444, "depth_per_arrow": 0.3778, "max_out_ratio": 0.1778, "level_phase": "Mid", "timestamp": "2026-06-03T11:58:46", "puzzle_num": 25, "level_text": "Seviye 41", "result": "success", "solve_time_s": 46.55, "map_time_s": 0.87, "main_solve_time_s": 43.36, "cleanup_time_s": 2.75, "arrow_count": 45, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 9, "dir_down": 12, "dir_left": 6, "dir_right": 18, "max_in_degree": 11, "max_out_degree": 8, "graph_depth": 17, "free_starts": 11, "components": 1, "avg_in_degree": 2.82, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 42, "is_hard": false, "difficulty_score": 38.3, "free_start_ratio": 0.1569, "depth_per_arrow": 0.4706, "max_out_ratio": 0.3529, "level_phase": "Mid", "timestamp": "2026-06-03T12:00:03", "puzzle_num": 26, "level_text": "Seviye 42", "result": "success", "solve_time_s": 53.46, "map_time_s": 0.86, "main_solve_time_s": 50.14, "cleanup_time_s": 2.88, "arrow_count": 51, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 8, "dir_down": 12, "dir_left": 19, "dir_right": 12, "max_in_degree": 11, "max_out_degree": 18, "graph_depth": 24, "free_starts": 8, "components": 1, "avg_in_degree": 3.71, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 43, "is_hard": true, "difficulty_score": 41.3, "free_start_ratio": 0.2097, "depth_per_arrow": 0.3387, "max_out_ratio": 0.2903, "level_phase": "Mid", "timestamp": "2026-06-03T12:01:26", "puzzle_num": 27, "level_text": "Seviye43 Zor", "result": "success", "solve_time_s": 63.28, "map_time_s": 1.03, "main_solve_time_s": 60.04, "cleanup_time_s": 2.76, "arrow_count": 62, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 19, "dir_down": 24, "dir_left": 7, "dir_right": 12, "max_in_degree": 15, "max_out_degree": 18, "graph_depth": 21, "free_starts": 13, "components": 3, "avg_in_degree": 3.76, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 44, "is_hard": true, "difficulty_score": 85.6, "free_start_ratio": 0.0863, "depth_per_arrow": 0.3669, "max_out_ratio": 0.3525, "level_phase": "Mid", "timestamp": "2026-06-03T12:03:20", "puzzle_num": 28, "level_text": "Seviye 44 Zor", "result": "success", "solve_time_s": 181.32, "map_time_s": 7.9, "main_solve_time_s": 180.41, "cleanup_time_s": 0.38, "arrow_count": 139, "view_count": 4, "puzzle_w": 1244, "puzzle_h": 1320, "puzzle_aspect": 0.942, "dir_up": 38, "dir_down": 35, "dir_left": 18, "dir_right": 48, "max_in_degree": 18, "max_out_degree": 49, "graph_depth": 51, "free_starts": 12, "components": 1, "avg_in_degree": 5.43, "pans": 13, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 45, "is_hard": false, "difficulty_score": 41.1, "free_start_ratio": 0.0385, "depth_per_arrow": 0.5, "max_out_ratio": 0.3654, "level_phase": "Mid", "timestamp": "2026-06-03T12:07:51", "puzzle_num": 1, "level_text": "Seviye 45", "result": "success", "solve_time_s": 50.97, "map_time_s": 0.84, "main_solve_time_s": 50.13, "cleanup_time_s": 0.38, "arrow_count": 52, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 8, "dir_down": 20, "dir_left": 11, "dir_right": 13, "max_in_degree": 11, "max_out_degree": 19, "graph_depth": 26, "free_starts": 2, "components": 1, "avg_in_degree": 3.67, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 46, "is_hard": false, "difficulty_score": 22.2, "free_start_ratio": 0.1364, "depth_per_arrow": 0.4545, "max_out_ratio": 0.5909, "level_phase": "Mid", "timestamp": "2026-06-03T12:09:12", "puzzle_num": 2, "level_text": "Seviye 46", "result": "success", "solve_time_s": 22.07, "map_time_s": 0.79, "main_solve_time_s": 21.24, "cleanup_time_s": 0.39, "arrow_count": 22, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 3, "dir_down": 9, "dir_left": 5, "dir_right": 5, "max_in_degree": 7, "max_out_degree": 13, "graph_depth": 10, "free_starts": 3, "components": 1, "avg_in_degree": 3.23, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 47, "is_hard": false, "difficulty_score": 36.6, "free_start_ratio": 0.1273, "depth_per_arrow": 0.4364, "max_out_ratio": 0.2, "level_phase": "Mid", "timestamp": "2026-06-03T12:10:05", "puzzle_num": 3, "level_text": "Seviye 47", "result": "success", "solve_time_s": 54.11, "map_time_s": 0.86, "main_solve_time_s": 53.25, "cleanup_time_s": 0.42, "arrow_count": 55, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 11, "dir_down": 14, "dir_left": 11, "dir_right": 19, "max_in_degree": 11, "max_out_degree": 11, "graph_depth": 24, "free_starts": 7, "components": 1, "avg_in_degree": 3.56, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 48, "is_hard": false, "difficulty_score": 39.1, "free_start_ratio": 0.1803, "depth_per_arrow": 0.3607, "max_out_ratio": 0.2623, "level_phase": "Mid", "timestamp": "2026-06-03T12:11:29", "puzzle_num": 4, "level_text": "Seviye 48", "result": "success", "solve_time_s": 60.32, "map_time_s": 0.9, "main_solve_time_s": 59.42, "cleanup_time_s": 0.45, "arrow_count": 61, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 18, "dir_down": 13, "dir_left": 10, "dir_right": 20, "max_in_degree": 12, "max_out_degree": 16, "graph_depth": 22, "free_starts": 11, "components": 2, "avg_in_degree": 3.75, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 49, "is_hard": true, "difficulty_score": 54.5, "free_start_ratio": 0.1158, "depth_per_arrow": 0.4, "max_out_ratio": 0.1368, "level_phase": "Mid", "timestamp": "2026-06-03T12:13:02", "puzzle_num": 5, "level_text": "Seviye49 Zor", "result": "success", "solve_time_s": 94.77, "map_time_s": 0.84, "main_solve_time_s": 91.66, "cleanup_time_s": 2.67, "arrow_count": 95, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 13, "dir_down": 28, "dir_left": 23, "dir_right": 31, "max_in_degree": 15, "max_out_degree": 13, "graph_depth": 38, "free_starts": 11, "components": 1, "avg_in_degree": 4.29, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 50, "is_hard": true, "difficulty_score": 51.2, "free_start_ratio": 0.1163, "depth_per_arrow": 0.314, "max_out_ratio": 0.2674, "level_phase": "Mid", "timestamp": "2026-06-03T12:15:08", "puzzle_num": 6, "level_text": "Seviye50 Zor", "result": "success", "solve_time_s": 84.25, "map_time_s": 0.84, "main_solve_time_s": 83.43, "cleanup_time_s": 0.38, "arrow_count": 86, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 18, "dir_down": 29, "dir_left": 19, "dir_right": 20, "max_in_degree": 13, "max_out_degree": 23, "graph_depth": 27, "free_starts": 10, "components": 1, "avg_in_degree": 4.65, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 51, "is_hard": false, "difficulty_score": 47.0, "free_start_ratio": 0.1618, "depth_per_arrow": 0.4412, "max_out_ratio": 0.25, "level_phase": "Mid", "timestamp": "2026-06-03T12:17:03", "puzzle_num": 7, "level_text": "Seviye 51", "result": "success", "solve_time_s": 66.53, "map_time_s": 0.81, "main_solve_time_s": 65.72, "cleanup_time_s": 0.38, "arrow_count": 68, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 17, "dir_down": 20, "dir_left": 10, "dir_right": 21, "max_in_degree": 15, "max_out_degree": 17, "graph_depth": 30, "free_starts": 11, "components": 2, "avg_in_degree": 4.29, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 52, "is_hard": false, "difficulty_score": 44.3, "free_start_ratio": 0.1515, "depth_per_arrow": 0.3939, "max_out_ratio": 0.3485, "level_phase": "Mid", "timestamp": "2026-06-03T12:18:40", "puzzle_num": 8, "level_text": "Seviye 52", "result": "success", "solve_time_s": 64.38, "map_time_s": 0.83, "main_solve_time_s": 63.57, "cleanup_time_s": 0.37, "arrow_count": 66, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 5, "dir_down": 32, "dir_left": 16, "dir_right": 13, "max_in_degree": 11, "max_out_degree": 23, "graph_depth": 26, "free_starts": 10, "components": 3, "avg_in_degree": 3.98, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 53, "is_hard": false, "difficulty_score": 32.2, "free_start_ratio": 0.15, "depth_per_arrow": 0.575, "max_out_ratio": 0.275, "level_phase": "Mid", "timestamp": "2026-06-03T12:20:15", "puzzle_num": 9, "level_text": "Seviye 53", "result": "success", "solve_time_s": 41.66, "map_time_s": 0.81, "main_solve_time_s": 38.3, "cleanup_time_s": 2.93, "arrow_count": 40, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 8, "dir_down": 7, "dir_left": 10, "dir_right": 15, "max_in_degree": 10, "max_out_degree": 11, "graph_depth": 23, "free_starts": 6, "components": 2, "avg_in_degree": 3.38, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 54, "is_hard": true, "difficulty_score": 42.9, "free_start_ratio": 0.1282, "depth_per_arrow": 0.2821, "max_out_ratio": 0.2308, "level_phase": "Mid", "timestamp": "2026-06-03T12:21:25", "puzzle_num": 10, "level_text": "Seviye54 Zor", "result": "success", "solve_time_s": 79.09, "map_time_s": 0.85, "main_solve_time_s": 75.83, "cleanup_time_s": 2.8, "arrow_count": 78, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 17, "dir_down": 19, "dir_left": 23, "dir_right": 19, "max_in_degree": 11, "max_out_degree": 18, "graph_depth": 22, "free_starts": 10, "components": 1, "avg_in_degree": 3.65, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 55, "is_hard": false, "difficulty_score": 26.7, "free_start_ratio": 0.1818, "depth_per_arrow": 0.4242, "max_out_ratio": 0.4242, "level_phase": "Mid", "timestamp": "2026-06-03T12:23:14", "puzzle_num": 11, "level_text": "Seviye 55", "result": "success", "solve_time_s": 33.06, "map_time_s": 0.83, "main_solve_time_s": 32.24, "cleanup_time_s": 0.39, "arrow_count": 33, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 5, "dir_down": 12, "dir_left": 5, "dir_right": 11, "max_in_degree": 9, "max_out_degree": 14, "graph_depth": 14, "free_starts": 6, "components": 1, "avg_in_degree": 3.0, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 56, "is_hard": false, "difficulty_score": 35.7, "free_start_ratio": 0.2647, "depth_per_arrow": 0.3529, "max_out_ratio": 0.1618, "level_phase": "Mid", "timestamp": "2026-06-03T12:24:18", "puzzle_num": 12, "level_text": "Seviye 56", "result": "success", "solve_time_s": 66.81, "map_time_s": 0.82, "main_solve_time_s": 65.99, "cleanup_time_s": 0.39, "arrow_count": 68, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 13, "dir_down": 16, "dir_left": 15, "dir_right": 24, "max_in_degree": 10, "max_out_degree": 11, "graph_depth": 24, "free_starts": 18, "components": 3, "avg_in_degree": 2.84, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 57, "is_hard": false, "difficulty_score": 35.4, "free_start_ratio": 0.0444, "depth_per_arrow": 0.4667, "max_out_ratio": 0.4222, "level_phase": "Mid", "timestamp": "2026-06-03T12:25:56", "puzzle_num": 13, "level_text": "Seviye 57", "result": "success", "solve_time_s": 46.87, "map_time_s": 0.92, "main_solve_time_s": 43.59, "cleanup_time_s": 2.83, "arrow_count": 45, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 11, "dir_down": 12, "dir_left": 6, "dir_right": 16, "max_in_degree": 8, "max_out_degree": 19, "graph_depth": 21, "free_starts": 2, "components": 1, "avg_in_degree": 3.44, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 58, "is_hard": true, "difficulty_score": 55.8, "free_start_ratio": 0.1071, "depth_per_arrow": 0.5238, "max_out_ratio": 0.25, "level_phase": "Mid", "timestamp": "2026-06-03T12:27:12", "puzzle_num": 14, "level_text": "Seviye58 Zor", "result": "success", "solve_time_s": 81.75, "map_time_s": 0.82, "main_solve_time_s": 80.94, "cleanup_time_s": 0.38, "arrow_count": 84, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 24, "dir_down": 17, "dir_left": 24, "dir_right": 19, "max_in_degree": 12, "max_out_degree": 21, "graph_depth": 44, "free_starts": 9, "components": 1, "avg_in_degree": 4.21, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 59, "is_hard": true, "difficulty_score": 52.3, "free_start_ratio": 0.1667, "depth_per_arrow": 0.3529, "max_out_ratio": 0.1275, "level_phase": "Mid", "timestamp": "2026-06-03T12:29:03", "puzzle_num": 15, "level_text": "Seviye59 Zor", "result": "success", "solve_time_s": 100.04, "map_time_s": 0.84, "main_solve_time_s": 99.18, "cleanup_time_s": 0.39, "arrow_count": 102, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 29, "dir_down": 41, "dir_left": 15, "dir_right": 17, "max_in_degree": 13, "max_out_degree": 13, "graph_depth": 36, "free_starts": 17, "components": 1, "avg_in_degree": 3.81, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 60, "is_hard": true, "difficulty_score": 64.7, "free_start_ratio": 0.0392, "depth_per_arrow": 0.3333, "max_out_ratio": 0.2843, "level_phase": "Mid", "timestamp": "2026-06-03T12:31:28", "puzzle_num": 16, "level_text": "Seviye 60 Zor", "result": "success", "solve_time_s": 99.43, "map_time_s": 0.84, "main_solve_time_s": 98.61, "cleanup_time_s": 0.37, "arrow_count": 102, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 24, "dir_down": 27, "dir_left": 24, "dir_right": 27, "max_in_degree": 18, "max_out_degree": 29, "graph_depth": 34, "free_starts": 4, "components": 1, "avg_in_degree": 5.42, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 61, "is_hard": false, "difficulty_score": 25.4, "free_start_ratio": 0.1, "depth_per_arrow": 0.5667, "max_out_ratio": 0.2667, "level_phase": "Climax", "timestamp": "2026-06-03T12:33:37", "puzzle_num": 17, "level_text": "Seviye 61", "result": "success", "solve_time_s": 29.74, "map_time_s": 0.82, "main_solve_time_s": 28.95, "cleanup_time_s": 0.37, "arrow_count": 30, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 5, "dir_down": 7, "dir_left": 7, "dir_right": 11, "max_in_degree": 9, "max_out_degree": 8, "graph_depth": 17, "free_starts": 3, "components": 2, "avg_in_degree": 2.47, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 62, "is_hard": false, "difficulty_score": 47.0, "free_start_ratio": 0.0588, "depth_per_arrow": 0.4706, "max_out_ratio": 0.2353, "level_phase": "Climax", "timestamp": "2026-06-03T12:34:38", "puzzle_num": 18, "level_text": "Seviye 62", "result": "success", "solve_time_s": 67.23, "map_time_s": 0.86, "main_solve_time_s": 66.39, "cleanup_time_s": 0.38, "arrow_count": 68, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 20, "dir_down": 17, "dir_left": 11, "dir_right": 20, "max_in_degree": 12, "max_out_degree": 16, "graph_depth": 32, "free_starts": 4, "components": 1, "avg_in_degree": 4.47, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 63, "is_hard": true, "difficulty_score": 38.2, "free_start_ratio": 0.0862, "depth_per_arrow": 0.3793, "max_out_ratio": 0.2759, "level_phase": "Climax", "timestamp": "2026-06-03T12:36:15", "puzzle_num": 19, "level_text": "Seviye63 Zor", "result": "success", "solve_time_s": 57.17, "map_time_s": 0.78, "main_solve_time_s": 56.36, "cleanup_time_s": 0.39, "arrow_count": 58, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 16, "dir_down": 16, "dir_left": 8, "dir_right": 18, "max_in_degree": 10, "max_out_degree": 16, "graph_depth": 22, "free_starts": 5, "components": 1, "avg_in_degree": 3.66, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 64, "is_hard": false, "difficulty_score": 19.2, "free_start_ratio": 0.2917, "depth_per_arrow": 0.4167, "max_out_ratio": 0.3333, "level_phase": "Climax", "timestamp": "2026-06-03T12:37:43", "puzzle_num": 20, "level_text": "Seviye 64", "result": "success", "solve_time_s": 23.98, "map_time_s": 0.8, "main_solve_time_s": 23.14, "cleanup_time_s": 0.42, "arrow_count": 24, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 3, "dir_down": 7, "dir_left": 2, "dir_right": 12, "max_in_degree": 10, "max_out_degree": 8, "graph_depth": 10, "free_starts": 7, "components": 3, "avg_in_degree": 2.17, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 65, "is_hard": true, "difficulty_score": 62.0, "free_start_ratio": 0.0421, "depth_per_arrow": 0.4, "max_out_ratio": 0.2632, "level_phase": "Climax", "timestamp": "2026-06-03T12:38:37", "puzzle_num": 21, "level_text": "Seviye65 Zor", "result": "success", "solve_time_s": 92.56, "map_time_s": 0.84, "main_solve_time_s": 91.71, "cleanup_time_s": 0.39, "arrow_count": 95, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 10, "dir_down": 28, "dir_left": 14, "dir_right": 43, "max_in_degree": 17, "max_out_degree": 25, "graph_depth": 38, "free_starts": 4, "components": 1, "avg_in_degree": 4.86, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 66, "is_hard": false, "difficulty_score": 42.1, "free_start_ratio": 0.1714, "depth_per_arrow": 0.3714, "max_out_ratio": 0.2, "level_phase": "Climax", "timestamp": "2026-06-03T12:40:41", "puzzle_num": 22, "level_text": "Seviye 66", "result": "success", "solve_time_s": 70.8, "map_time_s": 0.82, "main_solve_time_s": 67.52, "cleanup_time_s": 2.83, "arrow_count": 70, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 15, "dir_down": 24, "dir_left": 17, "dir_right": 14, "max_in_degree": 12, "max_out_degree": 14, "graph_depth": 26, "free_starts": 12, "components": 1, "avg_in_degree": 4.0, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 67, "is_hard": false, "difficulty_score": 37.7, "free_start_ratio": 0.1373, "depth_per_arrow": 0.4118, "max_out_ratio": 0.2549, "level_phase": "Climax", "timestamp": "2026-06-03T12:42:21", "puzzle_num": 23, "level_text": "Seviye 67", "result": "success", "solve_time_s": 50.41, "map_time_s": 0.93, "main_solve_time_s": 49.59, "cleanup_time_s": 0.38, "arrow_count": 51, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 16, "dir_down": 12, "dir_left": 8, "dir_right": 15, "max_in_degree": 14, "max_out_degree": 13, "graph_depth": 21, "free_starts": 7, "components": 1, "avg_in_degree": 3.86, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 68, "is_hard": false, "difficulty_score": 29.7, "free_start_ratio": 0.2222, "depth_per_arrow": 0.2222, "max_out_ratio": 0.2778, "level_phase": "Climax", "timestamp": "2026-06-03T12:43:42", "puzzle_num": 24, "level_text": "Seviye 68", "result": "success", "solve_time_s": 52.9, "map_time_s": 0.82, "main_solve_time_s": 52.07, "cleanup_time_s": 0.39, "arrow_count": 54, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 14, "dir_down": 21, "dir_left": 5, "dir_right": 14, "max_in_degree": 10, "max_out_degree": 15, "graph_depth": 12, "free_starts": 12, "components": 1, "avg_in_degree": 2.5, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 69, "is_hard": true, "difficulty_score": 48.8, "free_start_ratio": 0.1139, "depth_per_arrow": 0.3418, "max_out_ratio": 0.2658, "level_phase": "Climax", "timestamp": "2026-06-03T12:45:05", "puzzle_num": 25, "level_text": "Seviye69 Zor", "result": "success", "solve_time_s": 78.05, "map_time_s": 0.83, "main_solve_time_s": 77.22, "cleanup_time_s": 0.39, "arrow_count": 79, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 18, "dir_down": 20, "dir_left": 22, "dir_right": 19, "max_in_degree": 14, "max_out_degree": 21, "graph_depth": 27, "free_starts": 9, "components": 1, "avg_in_degree": 3.92, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 70, "is_hard": true, "difficulty_score": 79.5, "free_start_ratio": 0.0407, "depth_per_arrow": 0.4309, "max_out_ratio": 0.2439, "level_phase": "Climax", "timestamp": "2026-05-31T22:20:07", "puzzle_num": 17, "level_text": "Seviye 70 Zor", "result": "success", "solve_time_s": 116.76, "map_time_s": 0.81, "main_solve_time_s": 115.94, "cleanup_time_s": 0.39, "arrow_count": 123, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 31, "dir_down": 38, "dir_left": 28, "dir_right": 26, "max_in_degree": 20, "max_out_degree": 30, "graph_depth": 53, "free_starts": 5, "components": 1, "avg_in_degree": 6.39, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 71, "is_hard": false, "difficulty_score": 36.8, "free_start_ratio": 0.102, "depth_per_arrow": 0.4082, "max_out_ratio": 0.3878, "level_phase": "Climax", "timestamp": "2026-06-03T12:58:38", "puzzle_num": 1, "level_text": "Seviye 71", "result": "success", "solve_time_s": 48.22, "map_time_s": 0.82, "main_solve_time_s": 47.36, "cleanup_time_s": 0.39, "arrow_count": 49, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 10, "dir_down": 20, "dir_left": 5, "dir_right": 14, "max_in_degree": 11, "max_out_degree": 19, "graph_depth": 20, "free_starts": 5, "components": 1, "avg_in_degree": 3.29, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 72, "is_hard": false, "difficulty_score": 30.9, "free_start_ratio": 0.1628, "depth_per_arrow": 0.2326, "max_out_ratio": 0.4651, "level_phase": "Climax", "timestamp": "2026-06-03T12:59:57", "puzzle_num": 2, "level_text": "Seviye 72", "result": "success", "solve_time_s": 42.24, "map_time_s": 0.85, "main_solve_time_s": 41.4, "cleanup_time_s": 0.4, "arrow_count": 43, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 3, "dir_down": 19, "dir_left": 13, "dir_right": 8, "max_in_degree": 11, "max_out_degree": 20, "graph_depth": 10, "free_starts": 7, "components": 1, "avg_in_degree": 3.07, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 73, "is_hard": false, "difficulty_score": 52.7, "free_start_ratio": 0.1429, "depth_per_arrow": 0.4675, "max_out_ratio": 0.2338, "level_phase": "Climax", "timestamp": "2026-06-03T13:01:09", "puzzle_num": 3, "level_text": "Seviye 73", "result": "success", "solve_time_s": 75.24, "map_time_s": 0.81, "main_solve_time_s": 74.42, "cleanup_time_s": 0.39, "arrow_count": 77, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 18, "dir_down": 23, "dir_left": 11, "dir_right": 25, "max_in_degree": 16, "max_out_degree": 18, "graph_depth": 36, "free_starts": 11, "components": 2, "avg_in_degree": 4.47, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 74, "is_hard": true, "difficulty_score": 69.1, "free_start_ratio": 0.0732, "depth_per_arrow": 0.3333, "max_out_ratio": 0.187, "level_phase": "Climax", "timestamp": "2026-06-03T13:03:09", "puzzle_num": 4, "level_text": "Seviye 74 Zor", "result": "success", "solve_time_s": 120.54, "map_time_s": 0.87, "main_solve_time_s": 119.7, "cleanup_time_s": 0.39, "arrow_count": 123, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 18, "dir_down": 51, "dir_left": 18, "dir_right": 36, "max_in_degree": 18, "max_out_degree": 23, "graph_depth": 41, "free_starts": 9, "components": 1, "avg_in_degree": 5.6, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 75, "is_hard": true, "difficulty_score": 68.6, "free_start_ratio": 0.0932, "depth_per_arrow": 0.3898, "max_out_ratio": 0.2119, "level_phase": "Climax", "timestamp": "2026-06-03T13:05:40", "puzzle_num": 5, "level_text": "Seviye75 Zor", "result": "success", "solve_time_s": 118.19, "map_time_s": 0.88, "main_solve_time_s": 114.8, "cleanup_time_s": 2.94, "arrow_count": 118, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 27, "dir_down": 29, "dir_left": 33, "dir_right": 29, "max_in_degree": 16, "max_out_degree": 25, "graph_depth": 46, "free_starts": 11, "components": 1, "avg_in_degree": 5.07, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 76, "is_hard": false, "difficulty_score": 32.1, "free_start_ratio": 0.1064, "depth_per_arrow": 0.4468, "max_out_ratio": 0.2979, "level_phase": "Climax", "timestamp": "2026-06-03T13:08:08", "puzzle_num": 6, "level_text": "Seviye 76", "result": "success", "solve_time_s": 46.47, "map_time_s": 0.82, "main_solve_time_s": 45.67, "cleanup_time_s": 0.37, "arrow_count": 47, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 8, "dir_down": 14, "dir_left": 17, "dir_right": 8, "max_in_degree": 7, "max_out_degree": 14, "graph_depth": 21, "free_starts": 5, "components": 1, "avg_in_degree": 3.23, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 77, "is_hard": false, "difficulty_score": 38.7, "free_start_ratio": 0.0213, "depth_per_arrow": 0.4894, "max_out_ratio": 0.4043, "level_phase": "Climax", "timestamp": "2026-06-03T13:09:25", "puzzle_num": 7, "level_text": "Seviye 77", "result": "success", "solve_time_s": 46.47, "map_time_s": 0.85, "main_solve_time_s": 45.63, "cleanup_time_s": 0.4, "arrow_count": 47, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 12, "dir_down": 17, "dir_left": 9, "dir_right": 9, "max_in_degree": 9, "max_out_degree": 19, "graph_depth": 23, "free_starts": 1, "components": 1, "avg_in_degree": 4.28, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 78, "is_hard": false, "difficulty_score": 50.0, "free_start_ratio": 0.0303, "depth_per_arrow": 0.5, "max_out_ratio": 0.3182, "level_phase": "Climax", "timestamp": "2026-06-03T13:10:50", "puzzle_num": 8, "level_text": "Seviye 78", "result": "success", "solve_time_s": 64.48, "map_time_s": 0.85, "main_solve_time_s": 63.68, "cleanup_time_s": 0.38, "arrow_count": 66, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 14, "dir_down": 22, "dir_left": 12, "dir_right": 18, "max_in_degree": 13, "max_out_degree": 21, "graph_depth": 33, "free_starts": 2, "components": 1, "avg_in_degree": 4.52, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 79, "is_hard": false, "difficulty_score": 36.3, "free_start_ratio": 0.093, "depth_per_arrow": 0.6512, "max_out_ratio": 0.2326, "level_phase": "Climax", "timestamp": "2026-06-03T13:12:25", "puzzle_num": 9, "level_text": "Seviye 79", "result": "success", "solve_time_s": 44.56, "map_time_s": 0.79, "main_solve_time_s": 41.38, "cleanup_time_s": 2.74, "arrow_count": 43, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 8, "dir_down": 11, "dir_left": 9, "dir_right": 15, "max_in_degree": 11, "max_out_degree": 10, "graph_depth": 28, "free_starts": 4, "components": 1, "avg_in_degree": 3.74, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 80, "is_hard": true, "difficulty_score": 94.3, "free_start_ratio": 0.1214, "depth_per_arrow": 0.3584, "max_out_ratio": 0.237, "level_phase": "Climax", "timestamp": "2026-06-03T13:14:00", "puzzle_num": 10, "level_text": "Seviye 80 Zor", "result": "success", "solve_time_s": 202.85, "map_time_s": 8.05, "main_solve_time_s": 201.93, "cleanup_time_s": 0.38, "arrow_count": 173, "view_count": 4, "puzzle_w": 1244, "puzzle_h": 1320, "puzzle_aspect": 0.942, "dir_up": 19, "dir_down": 52, "dir_left": 52, "dir_right": 50, "max_in_degree": 18, "max_out_degree": 41, "graph_depth": 62, "free_starts": 21, "components": 1, "avg_in_degree": 6.33, "pans": 9, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 81, "is_hard": false, "difficulty_score": 22.8, "free_start_ratio": 0.3125, "depth_per_arrow": 0.3438, "max_out_ratio": 0.375, "level_phase": "Late", "timestamp": "2026-06-03T13:17:54", "puzzle_num": 11, "level_text": "Seviye 81", "result": "success", "solve_time_s": 31.88, "map_time_s": 0.81, "main_solve_time_s": 31.07, "cleanup_time_s": 0.38, "arrow_count": 32, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 10, "dir_down": 11, "dir_left": 4, "dir_right": 7, "max_in_degree": 10, "max_out_degree": 12, "graph_depth": 11, "free_starts": 10, "components": 4, "avg_in_degree": 2.44, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 82, "is_hard": false, "difficulty_score": 40.5, "free_start_ratio": 0.1587, "depth_per_arrow": 0.3651, "max_out_ratio": 0.3333, "level_phase": "Late", "timestamp": "2026-06-03T13:18:57", "puzzle_num": 12, "level_text": "Seviye 82", "result": "success", "solve_time_s": 65.32, "map_time_s": 0.82, "main_solve_time_s": 62.09, "cleanup_time_s": 2.77, "arrow_count": 63, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 12, "dir_down": 18, "dir_left": 20, "dir_right": 13, "max_in_degree": 11, "max_out_degree": 21, "graph_depth": 23, "free_starts": 10, "components": 1, "avg_in_degree": 3.14, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 83, "is_hard": false, "difficulty_score": 37.4, "free_start_ratio": 0.0625, "depth_per_arrow": 0.4375, "max_out_ratio": 0.375, "level_phase": "Late", "timestamp": "2026-06-03T13:20:32", "puzzle_num": 13, "level_text": "Seviye 83", "result": "success", "solve_time_s": 47.12, "map_time_s": 0.85, "main_solve_time_s": 46.29, "cleanup_time_s": 0.38, "arrow_count": 48, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 5, "dir_down": 15, "dir_left": 13, "dir_right": 15, "max_in_degree": 10, "max_out_degree": 18, "graph_depth": 21, "free_starts": 3, "components": 1, "avg_in_degree": 3.98, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 84, "is_hard": false, "difficulty_score": 29.9, "free_start_ratio": 0.0417, "depth_per_arrow": 0.75, "max_out_ratio": 0.75, "level_phase": "Late", "timestamp": "2026-06-03T13:21:49", "puzzle_num": 14, "level_text": "Seviye 84", "result": "success", "solve_time_s": 24.17, "map_time_s": 0.79, "main_solve_time_s": 23.34, "cleanup_time_s": 0.39, "arrow_count": 24, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 4, "dir_down": 7, "dir_left": 7, "dir_right": 6, "max_in_degree": 8, "max_out_degree": 18, "graph_depth": 18, "free_starts": 1, "components": 1, "avg_in_degree": 3.5, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 85, "is_hard": false, "difficulty_score": 27.2, "free_start_ratio": 0.1842, "depth_per_arrow": 0.4474, "max_out_ratio": 0.3158, "level_phase": "Late", "timestamp": "2026-06-03T13:22:44", "puzzle_num": 15, "level_text": "Seviye 85", "result": "success", "solve_time_s": 39.81, "map_time_s": 0.84, "main_solve_time_s": 36.65, "cleanup_time_s": 2.73, "arrow_count": 38, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 6, "dir_down": 15, "dir_left": 12, "dir_right": 5, "max_in_degree": 8, "max_out_degree": 12, "graph_depth": 17, "free_starts": 7, "components": 2, "avg_in_degree": 2.82, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 86, "is_hard": false, "difficulty_score": 29.9, "free_start_ratio": 0.2059, "depth_per_arrow": 0.2794, "max_out_ratio": 0.1029, "level_phase": "Late", "timestamp": "2026-06-03T13:24:00", "puzzle_num": 16, "level_text": "Seviye 86", "result": "success", "solve_time_s": 86.34, "map_time_s": 7.73, "main_solve_time_s": 85.46, "cleanup_time_s": 0.39, "arrow_count": 68, "view_count": 4, "puzzle_w": 1244, "puzzle_h": 1320, "puzzle_aspect": 0.942, "dir_up": 15, "dir_down": 22, "dir_left": 11, "dir_right": 20, "max_in_degree": 7, "max_out_degree": 7, "graph_depth": 19, "free_starts": 14, "components": 5, "avg_in_degree": 2.13, "pans": 6, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 87, "is_hard": false, "difficulty_score": 38.8, "free_start_ratio": 0.1509, "depth_per_arrow": 0.4151, "max_out_ratio": 0.3774, "level_phase": "Late", "timestamp": "2026-06-03T13:25:57", "puzzle_num": 17, "level_text": "Seviye 87", "result": "success", "solve_time_s": 54.24, "map_time_s": 0.8, "main_solve_time_s": 51.09, "cleanup_time_s": 2.72, "arrow_count": 53, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 10, "dir_down": 18, "dir_left": 13, "dir_right": 12, "max_in_degree": 11, "max_out_degree": 20, "graph_depth": 22, "free_starts": 8, "components": 1, "avg_in_degree": 3.77, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 88, "is_hard": false, "difficulty_score": 30.2, "free_start_ratio": 0.2051, "depth_per_arrow": 0.359, "max_out_ratio": 0.3333, "level_phase": "Late", "timestamp": "2026-06-03T13:27:21", "puzzle_num": 18, "level_text": "Seviye 88", "result": "success", "solve_time_s": 38.48, "map_time_s": 0.8, "main_solve_time_s": 37.65, "cleanup_time_s": 0.4, "arrow_count": 39, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 7, "dir_down": 12, "dir_left": 6, "dir_right": 14, "max_in_degree": 14, "max_out_degree": 13, "graph_depth": 14, "free_starts": 8, "components": 1, "avg_in_degree": 2.82, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 89, "is_hard": false, "difficulty_score": 29.4, "free_start_ratio": 0.2, "depth_per_arrow": 0.375, "max_out_ratio": 0.4, "level_phase": "Late", "timestamp": "2026-06-03T13:28:29", "puzzle_num": 19, "level_text": "Seviye 89", "result": "success", "solve_time_s": 41.83, "map_time_s": 0.85, "main_solve_time_s": 38.57, "cleanup_time_s": 2.8, "arrow_count": 40, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 4, "dir_down": 13, "dir_left": 11, "dir_right": 12, "max_in_degree": 9, "max_out_degree": 16, "graph_depth": 15, "free_starts": 8, "components": 1, "avg_in_degree": 3.33, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 90, "is_hard": true, "difficulty_score": 68.7, "free_start_ratio": 0.1938, "depth_per_arrow": 0.2562, "max_out_ratio": 0.1062, "level_phase": "Late", "timestamp": "2026-06-03T10:12:34", "puzzle_num": 1, "level_text": "Seviye 90 Zor", "result": "success", "solve_time_s": 185.27, "map_time_s": 7.91, "main_solve_time_s": 183.89, "cleanup_time_s": 0.47, "arrow_count": 160, "view_count": 4, "puzzle_w": 1244, "puzzle_h": 1320, "puzzle_aspect": 0.942, "dir_up": 30, "dir_down": 41, "dir_left": 38, "dir_right": 51, "max_in_degree": 15, "max_out_degree": 17, "graph_depth": 41, "free_starts": 31, "components": 3, "avg_in_degree": 4.45, "pans": 8, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 91, "is_hard": false, "difficulty_score": 37.2, "free_start_ratio": 0.087, "depth_per_arrow": 0.3913, "max_out_ratio": 0.4565, "level_phase": "Late", "timestamp": "2026-06-03T10:16:16", "puzzle_num": 2, "level_text": "Seviye 91", "result": "success", "solve_time_s": 45.14, "map_time_s": 0.8, "main_solve_time_s": 44.32, "cleanup_time_s": 0.38, "arrow_count": 46, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 15, "dir_down": 11, "dir_left": 8, "dir_right": 12, "max_in_degree": 11, "max_out_degree": 21, "graph_depth": 18, "free_starts": 4, "components": 1, "avg_in_degree": 3.91, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 92, "is_hard": false, "difficulty_score": 50.1, "free_start_ratio": 0.1585, "depth_per_arrow": 0.4878, "max_out_ratio": 0.1585, "level_phase": "Late", "timestamp": "2026-06-03T10:17:33", "puzzle_num": 3, "level_text": "Seviye 92", "result": "success", "solve_time_s": 80.54, "map_time_s": 0.83, "main_solve_time_s": 79.68, "cleanup_time_s": 0.41, "arrow_count": 82, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 25, "dir_down": 18, "dir_left": 17, "dir_right": 22, "max_in_degree": 12, "max_out_degree": 13, "graph_depth": 40, "free_starts": 13, "components": 1, "avg_in_degree": 4.15, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 93, "is_hard": true, "difficulty_score": 54.7, "free_start_ratio": 0.16, "depth_per_arrow": 0.29, "max_out_ratio": 0.19, "level_phase": "Late", "timestamp": "2026-06-03T18:08:33", "puzzle_num": 1, "level_text": "Seviye93 Zor", "result": "success", "solve_time_s": 118.1, "map_time_s": 7.83, "main_solve_time_s": 117.14, "cleanup_time_s": 0.4, "arrow_count": 100, "view_count": 4, "puzzle_w": 1244, "puzzle_h": 1320, "puzzle_aspect": 0.942, "dir_up": 25, "dir_down": 33, "dir_left": 17, "dir_right": 25, "max_in_degree": 17, "max_out_degree": 19, "graph_depth": 29, "free_starts": 16, "components": 2, "avg_in_degree": 4.26, "pans": 4, "retries": 0, "skips": 1, "cleanup_taps": 0}, {"level_num": 94, "is_hard": false, "difficulty_score": 42.7, "free_start_ratio": 0.0678, "depth_per_arrow": 0.4407, "max_out_ratio": 0.322, "level_phase": "Late", "timestamp": "2026-06-03T10:29:07", "puzzle_num": 1, "level_text": "Seviye 94", "result": "success", "solve_time_s": 57.98, "map_time_s": 0.82, "main_solve_time_s": 57.13, "cleanup_time_s": 0.39, "arrow_count": 59, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 7, "dir_down": 21, "dir_left": 12, "dir_right": 19, "max_in_degree": 11, "max_out_degree": 19, "graph_depth": 26, "free_starts": 4, "components": 1, "avg_in_degree": 4.1, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 95, "is_hard": false, "difficulty_score": 50.6, "free_start_ratio": 0.2111, "depth_per_arrow": 0.2333, "max_out_ratio": 0.3222, "level_phase": "Late", "timestamp": "2026-06-03T10:30:32", "puzzle_num": 2, "level_text": "Seviye 95", "result": "success", "solve_time_s": 88.44, "map_time_s": 0.85, "main_solve_time_s": 87.62, "cleanup_time_s": 0.39, "arrow_count": 90, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 14, "dir_down": 34, "dir_left": 18, "dir_right": 24, "max_in_degree": 14, "max_out_degree": 29, "graph_depth": 21, "free_starts": 19, "components": 3, "avg_in_degree": 4.16, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 96, "is_hard": false, "difficulty_score": 24.7, "free_start_ratio": 0.2632, "depth_per_arrow": 0.3158, "max_out_ratio": 0.2105, "level_phase": "Late", "timestamp": "2026-06-03T10:32:27", "puzzle_num": 3, "level_text": "Seviye 96", "result": "success", "solve_time_s": 37.62, "map_time_s": 0.93, "main_solve_time_s": 36.73, "cleanup_time_s": 0.39, "arrow_count": 38, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 10, "dir_down": 12, "dir_left": 7, "dir_right": 9, "max_in_degree": 12, "max_out_degree": 8, "graph_depth": 12, "free_starts": 10, "components": 1, "avg_in_degree": 2.42, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 97, "is_hard": false, "difficulty_score": 32.4, "free_start_ratio": 0.1064, "depth_per_arrow": 0.4043, "max_out_ratio": 0.2766, "level_phase": "Late", "timestamp": "2026-06-03T10:33:32", "puzzle_num": 4, "level_text": "Seviye 97", "result": "success", "solve_time_s": 49.28, "map_time_s": 0.89, "main_solve_time_s": 46.06, "cleanup_time_s": 2.76, "arrow_count": 47, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 9, "dir_down": 11, "dir_left": 10, "dir_right": 17, "max_in_degree": 9, "max_out_degree": 13, "graph_depth": 19, "free_starts": 5, "components": 2, "avg_in_degree": 3.34, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}, {"level_num": 98, "is_hard": false, "difficulty_score": 14.9, "free_start_ratio": 0.36, "depth_per_arrow": 0.28, "max_out_ratio": 0.28, "level_phase": "Late", "timestamp": "2026-06-03T10:34:51", "puzzle_num": 5, "level_text": "Seviye 98", "result": "success", "solve_time_s": 25.08, "map_time_s": 0.82, "main_solve_time_s": 24.28, "cleanup_time_s": 0.37, "arrow_count": 25, "view_count": 1, "puzzle_w": 760, "puzzle_h": 1320, "puzzle_aspect": 0.576, "dir_up": 4, "dir_down": 8, "dir_left": 5, "dir_right": 8, "max_in_degree": 7, "max_out_degree": 7, "graph_depth": 7, "free_starts": 9, "components": 2, "avg_in_degree": 2.12, "pans": 0, "retries": 0, "skips": 0, "cleanup_taps": 0}];
+const METRICS = [{"key": "arrow_count", "label": "Arrow Count", "short": "Arrows", "color": "#4F8CFF", "info": "Level içindeki toplam ok sayısı. Ölçek büyüdükçe çözüm süresi çoğunlukla artar.", "unit": "ok"}, {"key": "max_in_degree", "label": "Max In Degree", "short": "Max In", "color": "#B86BFF", "info": "Tek bir okun kaç oka bağlı olduğunu gösterir. Yüksekse o ok açılmadan önce çok fazla temizleme gerekir.", "unit": "bağımlılık"}, {"key": "max_out_degree", "label": "Max Out Degree", "short": "Max Out", "color": "#FF9B42", "info": "Tek bir okun kaç oku blokladığını gösterir. Yüksekse puzzle içinde kritik bir “anahtar ok” vardır.", "unit": "bloklanan ok"}, {"key": "graph_depth", "label": "Graph Depth", "short": "Depth", "color": "#22C55E", "info": "En uzun bağımlılık zinciri. Yüksek değer, çözümün daha sıralı ve daha az esnek olduğunu gösterir.", "unit": "zincir"}, {"key": "free_starts", "label": "Free Starts", "short": "Free", "color": "#2DD4BF", "info": "Başta hemen basılabilen ok sayısı. Düşükse başlangıç dar, yüksekse oyuncuya daha çok seçenek veriliyor.", "unit": "başlangıç oku"}, {"key": "avg_in_degree", "label": "Avg In Degree", "short": "Avg In", "color": "#F43F5E", "info": "Ok başına ortalama bağımlılık. Puzzle’ın genel yoğunluğunu ve düğümlenme seviyesini gösterir.", "unit": "ortalama"}, {"key": "solve_time_s", "label": "Solve Time", "short": "Time", "color": "#FACC15", "info": "Botun toplam çözüm süresi. Tasarımsal zorluk + tarama + uygulama maliyetinin birleşik sonucu.", "unit": "sn"}];
+const SUMMARY = {"top_solve": [{"level_num": 80, "level_text": "Seviye 80 Zor", "solve_time_s": 202.85, "arrow_count": 173, "graph_depth": 62}, {"level_num": 90, "level_text": "Seviye 90 Zor", "solve_time_s": 185.27, "arrow_count": 160, "graph_depth": 41}, {"level_num": 44, "level_text": "Seviye 44 Zor", "solve_time_s": 181.32, "arrow_count": 139, "graph_depth": 51}], "top_depth": [{"level_num": 80, "level_text": "Seviye 80 Zor", "graph_depth": 62, "arrow_count": 173, "solve_time_s": 202.85}, {"level_num": 70, "level_text": "Seviye 70 Zor", "graph_depth": 53, "arrow_count": 123, "solve_time_s": 116.76}, {"level_num": 44, "level_text": "Seviye 44 Zor", "graph_depth": 51, "arrow_count": 139, "solve_time_s": 181.32}], "top_key": [{"level_num": 44, "level_text": "Seviye 44 Zor", "max_out_degree": 49, "graph_depth": 51, "solve_time_s": 181.32}, {"level_num": 80, "level_text": "Seviye 80 Zor", "max_out_degree": 41, "graph_depth": 62, "solve_time_s": 202.85}, {"level_num": 40, "level_text": "Seviye 40 Zor", "max_out_degree": 32, "graph_depth": 37, "solve_time_s": 92.54}], "wide_levels": [{"level_num": 32, "level_text": "Seviye32 Zor", "view_count": 4, "solve_time_s": 99.89, "arrow_count": 82}, {"level_num": 38, "level_text": "Seviye38 Zor", "view_count": 4, "solve_time_s": 120.97, "arrow_count": 102}, {"level_num": 44, "level_text": "Seviye 44 Zor", "view_count": 4, "solve_time_s": 181.32, "arrow_count": 139}, {"level_num": 80, "level_text": "Seviye 80 Zor", "view_count": 4, "solve_time_s": 202.85, "arrow_count": 173}, {"level_num": 86, "level_text": "Seviye 86", "view_count": 4, "solve_time_s": 86.34, "arrow_count": 68}, {"level_num": 90, "level_text": "Seviye 90 Zor", "view_count": 4, "solve_time_s": 185.27, "arrow_count": 160}, {"level_num": 93, "level_text": "Seviye93 Zor", "view_count": 4, "solve_time_s": 118.1, "arrow_count": 100}], "corr_arrow_solve": 0.986, "level_min": 3, "level_max": 98, "missing": []};
+
+const tableColumns = ["level_num", "is_hard", "difficulty_score", "free_start_ratio", "depth_per_arrow", "max_out_ratio", "level_phase", "timestamp", "puzzle_num", "level_text", "result", "solve_time_s", "map_time_s", "main_solve_time_s", "cleanup_time_s", "arrow_count", "view_count", "puzzle_w", "puzzle_h", "puzzle_aspect", "dir_up", "dir_down", "dir_left", "dir_right", "max_in_degree", "max_out_degree", "graph_depth", "free_starts", "components", "avg_in_degree", "pans", "retries", "skips", "cleanup_taps"];
+
+let state = {
+  normalized: true,
+  enabled: Object.fromEntries(METRICS.map(m => [m.key, true])),
+  xMin: Math.min(...DATA.map(d => d.level_num)),
+  xMax: Math.max(...DATA.map(d => d.level_num)),
+  selectedLevel: 80,
+  sortKey: 'level_num',
+  sortDir: 1,
+  search: ''
+};
+
+const metricMap = Object.fromEntries(METRICS.map(m => [m.key, m]));
+const metricRanges = {};
+for (const m of METRICS) {
+  const vals = DATA.map(d => +d[m.key]).filter(Number.isFinite);
+  metricRanges[m.key] = {
+    min: Math.min(...vals),
+    max: Math.max(...vals)
+  };
+}
+
+const svg = document.getElementById('chart');
+const shell = document.getElementById('chartShell');
+const tooltip = document.getElementById('tooltip');
+const metricBar = document.getElementById('metricBar');
+
+function fmt(v, digits = 2) {
+  if (v === null || v === undefined || v === '') return '—';
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v);
+  if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
+  return n.toFixed(digits).replace(/\.00$/, '');
+}
+
+function normValue(key, value) {
+  const r = metricRanges[key];
+  if (!r || r.max === r.min) return 0;
+  return ((Number(value) - r.min) / (r.max - r.min)) * 100;
+}
+
+function yValue(key, value) {
+  return state.normalized ? normValue(key, value) : Number(value);
+}
+
+function activeMetrics() {
+  return METRICS.filter(m => state.enabled[m.key]);
+}
+
+function makeEl(tag, cls, html) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (html !== undefined) el.innerHTML = html;
+  return el;
+}
+
+function renderMetricChips() {
+  metricBar.innerHTML = '';
+  for (const m of METRICS) {
+    const label = document.createElement('label');
+    label.className = 'metric-chip' + (state.enabled[m.key] ? '' : ' off');
+    label.style.setProperty('--c', m.color);
+    label.dataset.info = m.info;
+    label.innerHTML = `
+      <input type="checkbox" ${state.enabled[m.key] ? 'checked' : ''} />
+      <span class="swatch"></span>
+      <span>${m.label}</span>
+    `;
+    label.querySelector('input').addEventListener('change', (e) => {
+      state.enabled[m.key] = e.target.checked;
+      renderMetricChips();
+      renderChart();
+    });
+    metricBar.appendChild(label);
+  }
+}
+
+function getChartBox() {
+  const rect = shell.getBoundingClientRect();
+  return {
+    w: rect.width,
+    h: rect.height,
+    margin: { left: 68, right: 26, top: 34, bottom: 52 }
+  };
+}
+
+function scaleLinear(domainMin, domainMax, rangeMin, rangeMax) {
+  const d = domainMax - domainMin || 1;
+  return (v) => rangeMin + ((v - domainMin) / d) * (rangeMax - rangeMin);
+}
+function invertLinear(domainMin, domainMax, rangeMin, rangeMax, px) {
+  const r = rangeMax - rangeMin || 1;
+  return domainMin + ((px - rangeMin) / r) * (domainMax - domainMin);
+}
+
+function makeTicks(min, max, count=8) {
+  const span = max - min;
+  if (span <= 0) return [min];
+  const raw = span / Math.max(1, count - 1);
+  const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  const mult = raw / pow;
+  const step = (mult < 1.5 ? 1 : mult < 3 ? 2 : mult < 7 ? 5 : 10) * pow;
+  const start = Math.ceil(min / step) * step;
+  const ticks = [];
+  for (let v = start; v <= max + step * .5; v += step) {
+    ticks.push(+v.toFixed(8));
+  }
+  return ticks;
+}
+
+function pathFor(points) {
+  if (!points.length) return '';
+  return points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
+}
+
+function nearestLevelFromMouse(evt, xScale, box) {
+  const r = svg.getBoundingClientRect();
+  const x = evt.clientX - r.left;
+  const level = invertLinear(state.xMin, state.xMax, box.margin.left, box.w - box.margin.right, x);
+  let best = DATA[0], bd = Infinity;
+  for (const d of DATA) {
+    const dist = Math.abs(d.level_num - level);
+    if (dist < bd) { bd = dist; best = d; }
+  }
+  return best;
+}
+
+function renderChart() {
+  const box = getChartBox();
+  const plotW = box.w - box.margin.left - box.margin.right;
+  const plotH = box.h - box.margin.top - box.margin.bottom;
+  svg.setAttribute('viewBox', `0 0 ${box.w} ${box.h}`);
+
+  const visibleData = DATA.filter(d => d.level_num >= state.xMin - .0001 && d.level_num <= state.xMax + .0001);
+  const metrics = activeMetrics();
+
+  let yMin = 0, yMax = state.normalized ? 100 : 1;
+  if (!state.normalized && metrics.length) {
+    const vals = [];
+    for (const m of metrics) for (const d of visibleData) vals.push(+d[m.key]);
+    yMin = 0;
+    yMax = Math.max(1, ...vals) * 1.08;
+  }
+
+  const x = scaleLinear(state.xMin, state.xMax, box.margin.left, box.w - box.margin.right);
+  const y = scaleLinear(yMin, yMax, box.h - box.margin.bottom, box.margin.top);
+
+  const xTicks = makeTicks(Math.ceil(state.xMin), Math.floor(state.xMax), 12);
+  const yTicks = makeTicks(yMin, yMax, state.normalized ? 6 : 8);
+
+  let html = '';
+
+  // Background bands: hard levels and wide levels
+  for (const d of visibleData) {
+    const cx = x(d.level_num);
+    const left = x(d.level_num - 0.45);
+    const right = x(d.level_num + 0.45);
+    const w = Math.max(2, right-left);
+    if (d.is_hard) html += `<rect class="band-hard" x="${left}" y="${box.margin.top}" width="${w}" height="${plotH}" />`;
+    if (+d.view_count > 1) html += `<rect class="band-wide" x="${left}" y="${box.margin.top}" width="${w}" height="${plotH}" />`;
+  }
+
+  // grid
+  html += `<g class="grid">`;
+  for (const t of yTicks) {
+    const yy = y(t);
+    html += `<line x1="${box.margin.left}" x2="${box.w - box.margin.right}" y1="${yy}" y2="${yy}" />`;
+  }
+  for (const t of xTicks) {
+    const xx = x(t);
+    html += `<line x1="${xx}" x2="${xx}" y1="${box.margin.top}" y2="${box.h - box.margin.bottom}" />`;
+  }
+  html += `</g>`;
+
+  // axes
+  html += `<g class="axis">`;
+  html += `<line x1="${box.margin.left}" x2="${box.w - box.margin.right}" y1="${box.h - box.margin.bottom}" y2="${box.h - box.margin.bottom}" />`;
+  html += `<line x1="${box.margin.left}" x2="${box.margin.left}" y1="${box.margin.top}" y2="${box.h - box.margin.bottom}" />`;
+  for (const t of xTicks) {
+    const xx = x(t);
+    html += `<text x="${xx}" y="${box.h - 20}" text-anchor="middle">${fmt(t,0)}</text>`;
+  }
+  for (const t of yTicks) {
+    const yy = y(t);
+    html += `<text x="${box.margin.left - 12}" y="${yy + 4}" text-anchor="end">${fmt(t, state.normalized ? 0 : 1)}</text>`;
+  }
+  html += `<text class="axis-label" x="${box.margin.left + plotW/2}" y="${box.h - 8}" text-anchor="middle">Level</text>`;
+  html += `<text class="axis-label" x="18" y="${box.margin.top + plotH/2}" text-anchor="middle" transform="rotate(-90 18 ${box.margin.top + plotH/2})">${state.normalized ? 'Normalized value' : 'Raw value'}</text>`;
+  html += `</g>`;
+
+  // selection line
+  if (state.selectedLevel >= state.xMin && state.selectedLevel <= state.xMax) {
+    const sx = x(state.selectedLevel);
+    html += `<line class="crosshair" x1="${sx}" x2="${sx}" y1="${box.margin.top}" y2="${box.h - box.margin.bottom}" />`;
+  }
+
+  // series paths and points
+  for (const m of metrics) {
+    const pts = visibleData.map(d => ({x: x(d.level_num), y: y(yValue(m.key, d[m.key])), d}));
+    html += `<path class="series-path" d="${pathFor(pts)}" stroke="${m.color}" opacity="0.96" />`;
+    for (const p of pts) {
+      const raw = Number(p.d[m.key]);
+      const cy = p.y;
+      const r = p.d.is_hard ? 4.3 : 3.2;
+      html += `<circle class="point ${p.d.is_hard ? 'hard' : ''}" data-level="${p.d.level_num}" data-metric="${m.key}" cx="${p.x.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r}" fill="${m.color}" opacity="${p.d.is_hard ? .98 : .72}" />`;
+    }
+  }
+
+  // labels for strongest spike levels
+  const calloutLevels = [44, 70, 75, 80, 90, 93];
+  for (const lv of calloutLevels) {
+    const d = DATA.find(x => x.level_num === lv);
+    if (!d || d.level_num < state.xMin || d.level_num > state.xMax) continue;
+    const yy = y(state.normalized ? normValue('solve_time_s', d.solve_time_s) : d.solve_time_s);
+    const xx = x(d.level_num);
+    html += `<text class="chart-label" x="${xx + 6}" y="${yy - 8}">L${lv}</text>`;
+  }
+
+  svg.innerHTML = html;
+
+  // point events
+  svg.querySelectorAll('.point').forEach(el => {
+    el.addEventListener('mouseenter', showTooltip);
+    el.addEventListener('mousemove', showTooltip);
+    el.addEventListener('mouseleave', hideTooltip);
+    el.addEventListener('click', (evt) => {
+      evt.stopPropagation();
+      selectLevel(Number(el.dataset.level));
+    });
+  });
+}
+
+function showTooltip(evt) {
+  const level = Number(evt.currentTarget.dataset.level);
+  const d = DATA.find(x => x.level_num === level);
+  const active = activeMetrics();
+  const rows = active.map(m => {
+    const raw = d[m.key];
+    const display = `${fmt(raw, 2)}${m.unit ? ' ' + m.unit : ''}`;
+    const normalized = fmt(normValue(m.key, raw), 1);
+    return `
+      <div class="tt-metric"><span class="swatch" style="background:${m.color}; box-shadow:none"></span>${m.label}</div>
+      <div class="tt-value">${display}${state.normalized ? ` <span style="color:#94a3b8;font-weight:700">(${normalized})</span>` : ''}</div>
+    `;
+  }).join('');
+
+  const focusMetric = metricMap[evt.currentTarget.dataset.metric];
+  tooltip.innerHTML = `
+    <div class="tt-title">
+      <span>Level ${d.level_num} — ${d.level_text}</span>
+      ${d.is_hard ? '<span class="badge">Zor</span>' : '<span class="badge" style="background:rgba(96,165,250,.13);border-color:rgba(96,165,250,.28);color:#bfdbfe">Normal</span>'}
+    </div>
+    <div class="tt-grid">${rows}</div>
+    <div class="tt-info">
+      <b style="color:${focusMetric.color}">${focusMetric.label}</b>: ${focusMetric.info}
+      <br><br>
+      <b>Level context:</b> view_count=${d.view_count}, components=${d.components}, difficulty_score=${d.difficulty_score}, phase=${d.level_phase}.
+    </div>
+  `;
+  tooltip.style.left = evt.clientX + 'px';
+  tooltip.style.top = evt.clientY + 'px';
+  tooltip.classList.add('show');
+}
+function hideTooltip() {
+  tooltip.classList.remove('show');
+}
+
+let dragging = null;
+
+function levelAtClientX(clientX) {
+  const box = getChartBox();
+  const r = svg.getBoundingClientRect();
+  const mouseX = clientX - r.left;
+  const plotLeft = box.margin.left;
+  const plotRight = box.w - box.margin.right;
+  const clampedX = Math.max(plotLeft, Math.min(plotRight, mouseX));
+  const rawLevel = invertLinear(state.xMin, state.xMax, plotLeft, plotRight, clampedX);
+
+  let best = DATA[0];
+  let bestDist = Infinity;
+  for (const d of DATA) {
+    if (d.level_num < state.xMin - 0.5 || d.level_num > state.xMax + 0.5) continue;
+    const dist = Math.abs(d.level_num - rawLevel);
+    if (dist < bestDist) {
+      best = d;
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+
+function selectLevel(levelNum) {
+  state.selectedLevel = Number(levelNum);
+  renderSelected();
+  renderTable();
+  renderChart();
+}
+
+svg.addEventListener('wheel', (evt) => {
+  evt.preventDefault();
+  const box = getChartBox();
+  const r = svg.getBoundingClientRect();
+  const mouseX = evt.clientX - r.left;
+  const plotLeft = box.margin.left;
+  const plotRight = box.w - box.margin.right;
+  if (mouseX < plotLeft || mouseX > plotRight) return;
+
+  const cursorLevel = invertLinear(state.xMin, state.xMax, plotLeft, plotRight, mouseX);
+  const factor = evt.deltaY < 0 ? 0.82 : 1.22;
+  const currentSpan = state.xMax - state.xMin;
+  const fullMin = Math.min(...DATA.map(d => d.level_num));
+  const fullMax = Math.max(...DATA.map(d => d.level_num));
+  let newSpan = currentSpan * factor;
+  newSpan = Math.max(4, Math.min(fullMax - fullMin, newSpan));
+
+  const ratio = (cursorLevel - state.xMin) / currentSpan;
+  let newMin = cursorLevel - newSpan * ratio;
+  let newMax = newMin + newSpan;
+
+  if (newMin < fullMin) { newMin = fullMin; newMax = newMin + newSpan; }
+  if (newMax > fullMax) { newMax = fullMax; newMin = newMax - newSpan; }
+  if (newMin < fullMin) newMin = fullMin;
+
+  state.xMin = newMin;
+  state.xMax = newMax;
+  renderChart();
+}, { passive: false });
+
+svg.addEventListener('pointerdown', (evt) => {
+  evt.preventDefault();
+  try { svg.setPointerCapture(evt.pointerId); } catch (e) {}
+  dragging = {
+    x: evt.clientX,
+    y: evt.clientY,
+    min: state.xMin,
+    max: state.xMax,
+    moved: false
+  };
+});
+
+svg.addEventListener('pointermove', (evt) => {
+  if (!dragging) return;
+
+  const dx = evt.clientX - dragging.x;
+  const dy = evt.clientY - dragging.y;
+  if (Math.abs(dx) > 5 || Math.abs(dy) > 5) dragging.moved = true;
+
+  if (!dragging.moved) return;
+
+  const box = getChartBox();
+  const plotW = box.w - box.margin.left - box.margin.right;
+  const span = dragging.max - dragging.min;
+  const levelDelta = -(dx / plotW) * span;
+  const fullMin = Math.min(...DATA.map(d => d.level_num));
+  const fullMax = Math.max(...DATA.map(d => d.level_num));
+  let newMin = dragging.min + levelDelta;
+  let newMax = dragging.max + levelDelta;
+
+  if (newMin < fullMin) { newMin = fullMin; newMax = fullMin + span; }
+  if (newMax > fullMax) { newMax = fullMax; newMin = fullMax - span; }
+
+  state.xMin = newMin;
+  state.xMax = newMax;
+  renderChart();
+});
+
+svg.addEventListener('pointerup', (evt) => {
+  if (!dragging) return;
+  const wasMoved = dragging.moved;
+  try { svg.releasePointerCapture(evt.pointerId); } catch (e) {}
+
+  if (!wasMoved) {
+    const d = levelAtClientX(evt.clientX);
+    selectLevel(d.level_num);
+  }
+
+  dragging = null;
+});
+
+svg.addEventListener('pointercancel', () => dragging = null);
+
+svg.addEventListener('click', (evt) => {
+  if (dragging) return;
+  const d = levelAtClientX(evt.clientX);
+  selectLevel(d.level_num);
+});
+
+svg.addEventListener('dblclick', (evt) => {
+  evt.preventDefault();
+  const d = levelAtClientX(evt.clientX);
+  selectLevel(d.level_num);
+});
+
+function renderSelected() {
+  const d = DATA.find(x => x.level_num === state.selectedLevel) || DATA[0];
+  const items = [
+    ['Level', `${d.level_num}${d.is_hard ? ' Zor' : ' Normal'}`],
+    ['Result', d.result],
+    ['Solve Time', `${fmt(d.solve_time_s,2)} sn`],
+    ['Map Time', `${fmt(d.map_time_s,2)} sn`],
+    ['Main Solve', `${fmt(d.main_solve_time_s,2)} sn`],
+    ['Arrow Count', fmt(d.arrow_count,0)],
+    ['View Count', fmt(d.view_count,0)],
+    ['Puzzle Size', `${fmt(d.puzzle_w,0)} × ${fmt(d.puzzle_h,0)}`],
+    ['Max In Degree', fmt(d.max_in_degree,0)],
+    ['Max Out Degree', fmt(d.max_out_degree,0)],
+    ['Graph Depth', fmt(d.graph_depth,0)],
+    ['Free Starts', fmt(d.free_starts,0)],
+    ['Avg In Degree', fmt(d.avg_in_degree,2)],
+    ['Components', fmt(d.components,0)],
+    ['Pans / Skips', `${fmt(d.pans,0)} / ${fmt(d.skips,0)}`],
+    ['Difficulty Score', fmt(d.difficulty_score,1)]
+  ];
+  document.getElementById('selectedStats').innerHTML = items.map(([k,v]) => `
+    <div class="sel-stat"><div class="k">${k}</div><div class="v">${v}</div></div>
+  `).join('');
+}
+
+function renderNotes() {
+  const notes = [
+    {
+      title: 'Ana sürücü: ölçek',
+      badge: `r=${SUMMARY.corr_arrow_solve}`,
+      text: `Solve time ile arrow_count neredeyse birebir birlikte artıyor. Bu yüzden zorluk eğrisinin ana omurgası ok sayısı.`
+    },
+    {
+      title: 'Kilitli puzzle spike’ı',
+      badge: 'L44',
+      text: `Seviye 44 Zor, max_out_degree 49 ve graph_depth 51 ile en kritik dependency tasarımlarından biri.`
+    },
+    {
+      title: 'Climax bandı',
+      badge: '41–80',
+      text: `41–80 arası hem derinlik hem kritik ok sayısı açısından en güçlü yoğunlaşma bölgesi gibi duruyor.`
+    },
+    {
+      title: 'Geniş puzzle friction’ı',
+      badge: '6 level',
+      text: `32, 38, 44, 80, 86 ve 90 gibi 4-view seviyeler ekstra tarama/gezme maliyeti üretiyor.`
+    }
+  ];
+  document.getElementById('notes').innerHTML = notes.map(n => `
+    <div class="note">
+      <div class="n-title"><span>${n.title}</span><span class="badge">${n.badge}</span></div>
+      <p>${n.text}</p>
+    </div>
+  `).join('');
+}
+
+function renderMetricMeaning() {
+  document.getElementById('metricMeaning').innerHTML = METRICS.map(m => `
+    <div class="note">
+      <div class="n-title"><span><span class="swatch" style="background:${m.color}; box-shadow:none"></span> ${m.label}</span></div>
+      <p>${m.info}</p>
+    </div>
+  `).join('');
+}
+
+function cellValue(row, col) {
+  const v = row[col];
+  if (v === null || v === undefined) return '';
+  return String(v);
+}
+
+function filteredSortedData() {
+  let rows = DATA.slice();
+  const q = state.search.trim().toLowerCase();
+  if (q) {
+    rows = rows.filter(row => tableColumns.some(c => cellValue(row, c).toLowerCase().includes(q)));
+  }
+  rows.sort((a,b) => {
+    const va = a[state.sortKey], vb = b[state.sortKey];
+    const na = Number(va), nb = Number(vb);
+    if (Number.isFinite(na) && Number.isFinite(nb)) return (na - nb) * state.sortDir;
+    return String(va ?? '').localeCompare(String(vb ?? ''), 'tr') * state.sortDir;
+  });
+  return rows;
+}
+
+function renderTable() {
+  const table = document.getElementById('detailTable');
+  const rows = filteredSortedData();
+  const ths = tableColumns.map(c => `<th data-col="${c}">${c}${state.sortKey === c ? (state.sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
+  const body = rows.map(r => `
+    <tr class="${r.is_hard ? 'row-hard' : ''} ${r.level_num === state.selectedLevel ? 'row-selected' : ''}" data-level="${r.level_num}">
+      ${tableColumns.map(c => `<td>${htmlEscape(cellValue(r,c))}</td>`).join('')}
+    </tr>
+  `).join('');
+  table.innerHTML = `<thead><tr>${ths}</tr></thead><tbody>${body}</tbody>`;
+  table.querySelectorAll('th').forEach(th => {
+    th.addEventListener('click', () => {
+      const c = th.dataset.col;
+      if (state.sortKey === c) state.sortDir *= -1;
+      else { state.sortKey = c; state.sortDir = 1; }
+      renderTable();
+    });
+  });
+  table.querySelectorAll('tbody tr').forEach(tr => {
+    tr.addEventListener('click', () => {
+      state.selectedLevel = Number(tr.dataset.level);
+      renderSelected();
+      renderTable();
+      renderChart();
+    });
+  });
+}
+
+function htmlEscape(s) {
+  return String(s)
+    .replaceAll('&','&amp;')
+    .replaceAll('<','&lt;')
+    .replaceAll('>','&gt;')
+    .replaceAll('"','&quot;')
+    .replaceAll("'","&#039;");
+}
+
+function exportVisibleCSV() {
+  const rows = filteredSortedData();
+  const escapeCSV = (v) => {
+    const s = cellValue(v, '');
+    return /[",\n]/.test(s) ? `"${s.replaceAll('"','""')}"` : s;
+  };
+  const lines = [tableColumns.join(',')];
+  for (const row of rows) {
+    lines.push(tableColumns.map(c => {
+      const s = cellValue(row, c);
+      return /[",\n]/.test(s) ? `"${s.replaceAll('"','""')}"` : s;
+    }).join(','));
+  }
+  const blob = new Blob([lines.join('\n')], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'arrows_visible_level_detail_table.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+document.getElementById('normalizeBtn').addEventListener('click', () => {
+  state.normalized = true;
+  document.getElementById('normalizeBtn').classList.add('active');
+  document.getElementById('rawBtn').classList.remove('active');
+  renderChart();
+});
+document.getElementById('rawBtn').addEventListener('click', () => {
+  state.normalized = false;
+  document.getElementById('rawBtn').classList.add('active');
+  document.getElementById('normalizeBtn').classList.remove('active');
+  renderChart();
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  state.xMin = Math.min(...DATA.map(d => d.level_num));
+  state.xMax = Math.max(...DATA.map(d => d.level_num));
+  renderChart();
+});
+document.getElementById('allBtn').addEventListener('click', () => {
+  METRICS.forEach(m => state.enabled[m.key] = true);
+  renderMetricChips();
+  renderChart();
+});
+document.getElementById('corePresetBtn').addEventListener('click', () => {
+  const core = new Set(['arrow_count','max_in_degree','max_out_degree','graph_depth','free_starts','avg_in_degree']);
+  METRICS.forEach(m => state.enabled[m.key] = core.has(m.key));
+  renderMetricChips();
+  renderChart();
+});
+document.getElementById('timePresetBtn').addEventListener('click', () => {
+  const time = new Set(['solve_time_s','arrow_count','graph_depth']);
+  METRICS.forEach(m => state.enabled[m.key] = time.has(m.key));
+  renderMetricChips();
+  renderChart();
+});
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  state.search = e.target.value;
+  renderTable();
+});
+document.getElementById('exportBtn').addEventListener('click', exportVisibleCSV);
+
+window.addEventListener('resize', () => renderChart());
+
+document.getElementById('kpi-levels').textContent = DATA.length;
+document.getElementById('kpi-corr').textContent = SUMMARY.corr_arrow_solve;
+document.getElementById('kpi-hard').textContent = DATA.filter(d => d.is_hard).length;
+document.getElementById('kpi-wide').textContent = DATA.filter(d => Number(d.view_count) > 1).length;
+
+renderMetricChips();
+renderSelected();
+renderTable();
+renderChart();
+</script>
+</body>
+</html>
